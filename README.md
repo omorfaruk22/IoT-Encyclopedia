@@ -92,6 +92,25 @@ login. `npm run admin:create` creates another account.
 
 ---
 
+## Catalogue content and the database
+
+Catalogue records live in `src/content/` (sensors, boards, modules, categories,
+manufacturers, editorial). Two paths move them into MongoDB:
+
+| Situation | Command / flag |
+| --- | --- |
+| Fresh database | `npm run db:seed` or `AUTO_SEED_EMPTY=true` on the deployment |
+| Existing database that needs new records | `npm run db:sync-content` or `AUTO_SYNC_CONTENT=true` on the deployment |
+
+`db:sync-content` is **insert-only** by slug: a record that already exists is never
+touched, so admin edits are safe. The build sandbox has no network route to Atlas, so
+production uses the flag: it runs once per server instance on the first request.
+
+New records state their own provenance. Anything transcribed by hand without a linked
+datasheet is `verification: "estimated"` with a source note saying so, and ships without a
+product photo (the UI shows its labelled "Photo pending" placeholder instead of borrowing
+a photo of another part).
+
 ## Multi-provider product collection
 
 Distributor data comes in through provider adapters, not one hard-coded feed.

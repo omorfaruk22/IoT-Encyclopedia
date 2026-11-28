@@ -134,6 +134,15 @@ Rule of thumb: one task = one commit with a message that says *why*.
 
 ---
 
+## Catalogue expansion (done 2026-11-28)
+
+- [x] 18 new sensor records, datasheet-derived and hand-checked: SHT40, AHT20, MCP9808, HDC1080, TMP36, BMP388, VEML7700, SGP30, SGP40, MH-Z19B, SCD41, GP2Y1010AU0F, VL53L1X, TF-Luna, MPU9250, BNO055, INA226, TCS34725
+- [x] 6 new manufacturers: Aosong, Sharp, Vishay, ams-OSRAM, Melexis, Benewake
+- [x] Insert-only content sync (`npm run db:sync-content`, `AUTO_SYNC_CONTENT=true`) so a populated database can receive new records
+- [x] Every new record marked `estimated` with a provenance note and no borrowed photo
+- [ ] Product photos for the new records (needs the image pipeline + licensed sources)
+- [ ] Machine-linked datasheet URLs, which upgrade a record from `estimated` to `verified`
+
 ## Multi-provider collection (done 2026-11-28)
 
 - [x] Project audit against the "500 devices / multi-API" brief (`docs/AUDIT-2026-11-28.md`)

@@ -1,5 +1,5 @@
 import { countSensors } from "./data/sensors";
-import { seedDatabase } from "./seed";
+import { seedDatabase, syncMissingContent } from "./seed";
 
 /**
  * Optional first-run seeding for fresh MongoDB deployments.
@@ -28,8 +28,13 @@ export function autoSeedEnabled(): boolean {
   return process.env.AUTO_SEED_EMPTY === "true";
 }
 
+/** Insert-only sync of repository content that the database is missing. */
+export function contentSyncEnabled(): boolean {
+  return process.env.AUTO_SYNC_CONTENT === "true";
+}
+
 export async function ensureSeeded(): Promise<void> {
-  if (!autoSeedEnabled()) return;
+  if (!autoSeedEnabled() && !contentSyncEnabled()) return;
   const s = state();
   if (s.done) return;
   if (s.promise) return s.promise;
@@ -37,13 +42,16 @@ export async function ensureSeeded(): Promise<void> {
   s.promise = (async () => {
     try {
       const existing = await countSensors(true);
-      if (existing > 0) {
-        s.done = true;
-        return;
+      if (existing === 0) {
+        console.log("[bootstrap] sensors collection is empty — seeding the encyclopedia");
+        await seedDatabase();
+        console.log("[bootstrap] seed complete");
       }
-      console.log("[bootstrap] sensors collection is empty — seeding the encyclopedia");
-      await seedDatabase();
-      console.log("[bootstrap] seed complete");
+      if (contentSyncEnabled()) {
+        const result = await syncMissingContent();
+        const total = Object.values(result.inserted).reduce((sum, count) => sum + count, 0);
+        console.log(`[bootstrap] content sync: ${total} new record(s)`, JSON.stringify(result.inserted));
+      }
       s.done = true;
     } catch (error) {
       console.error("[bootstrap] auto-seed skipped:", (error as Error).message);
