@@ -1,3 +1,4 @@
+import { FallbackAdapter } from "./fallback-adapter";
 import { FileAdapter } from "./file-adapter";
 import { MongoAdapter } from "./mongo-adapter";
 import type { BaseDocument, Collection, DatabaseAdapter, IndexDefinition } from "./types";
@@ -66,23 +67,42 @@ export function isMongoConfigured(): boolean {
   return Boolean(process.env.MONGODB_URI && process.env.MONGODB_URI.trim().length > 10);
 }
 
+function fallbackEnabled(): boolean {
+  return process.env.DB_FALLBACK_TO_FILE === "true";
+}
+
 export function getDb(): DatabaseAdapter {
   const g = globalThis as GlobalWithDb;
   if (!g[globalKey]) {
-    g[globalKey] = { adapter: isMongoConfigured() ? new MongoAdapter() : new FileAdapter(), indexes: null };
+    let adapter: DatabaseAdapter;
+    if (isMongoConfigured()) {
+      adapter = fallbackEnabled() ? new FallbackAdapter(new MongoAdapter(), new FileAdapter()) : new MongoAdapter();
+    } else {
+      adapter = new FileAdapter();
+    }
+    g[globalKey] = { adapter, indexes: null };
   }
   return g[globalKey]!.adapter;
 }
 
+/** True when MongoDB was configured but requests are being served by the offline store. */
+export function databaseDegraded(): boolean {
+  const adapter = getDb() as DatabaseAdapter & { degraded?: boolean };
+  return Boolean(adapter.degraded);
+}
+
 export function storageMode() {
   const adapter = getDb();
+  const degraded = databaseDegraded();
   return {
     mode: adapter.mode,
     label: adapter.label,
     mongoConfigured: isMongoConfigured(),
+    degraded,
     /** Honest status badge for the admin UI. */
-    notice:
-      adapter.mode === "mongodb"
+    notice: degraded
+      ? "MongoDB is configured but unreachable right now, so this instance is serving bundled demo data. Changes made here are NOT saved to MongoDB (check the Atlas IP access list)."
+      : adapter.mode === "mongodb"
         ? "Connected through the official MongoDB driver. All writes are persisted to MongoDB."
         : "MONGODB_URI is not set, so the offline file datastore (.data/db.json) is active for preview. Set MONGODB_URI to run on real MongoDB — no code changes needed.",
   };

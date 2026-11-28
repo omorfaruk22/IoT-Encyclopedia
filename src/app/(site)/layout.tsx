@@ -2,6 +2,7 @@ import { getSettings } from "@/lib/data/admin";
 import { listBoards, listCategories } from "@/lib/data/catalog";
 import { getSession } from "@/lib/auth/session";
 import { ensureSeeded } from "@/lib/bootstrap";
+import { databaseDegraded } from "@/lib/db";
 import { Header } from "@/components/site/header";
 import { Footer } from "@/components/site/footer";
 import { CurrencyProvider } from "@/components/site/currency";
@@ -33,6 +34,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             session={session ? { name: session.name, role: session.role } : null}
             announcement={settings.announcement || undefined}
           />
+          {databaseDegraded() ? (
+            <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-[12px] font-medium text-amber-900 dark:text-amber-200">
+              Database unreachable — showing bundled demo data. Admin edits are not persisted until MongoDB connects.
+            </div>
+          ) : null}
           {settings.maintenanceMode ? (
             <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-[12px] font-medium text-amber-900 dark:text-amber-200">
               The site is in maintenance mode — data may be temporarily out of date.

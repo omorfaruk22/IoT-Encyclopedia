@@ -23,7 +23,9 @@ interface Snapshot {
   collections: Record<string, MongoDoc[]>;
 }
 
-const DATA_DIR = process.env.IOT_DB_DIR ?? path.join(process.cwd(), ".data");
+const DATA_DIR =
+  process.env.IOT_DB_DIR ??
+  (process.env.VERCEL ? path.join("/tmp", "iot-encyclopedia-db") : path.join(process.cwd(), ".data"));
 const DATA_FILE = path.join(DATA_DIR, "db.json");
 
 interface GlobalStore {

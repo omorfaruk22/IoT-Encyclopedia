@@ -102,6 +102,8 @@ See `.env.example`. The essentials:
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` — used by the seed
 - `NEXT_PUBLIC_SITE_URL` — canonical URLs, sitemap, Open Graph
 - `CRON_SECRET` — bearer token for `/api/cron/collect`
+- `AUTO_SEED_EMPTY` — seed the database on first request when it is empty
+- `DB_FALLBACK_TO_FILE` — serve the offline datastore (with a visible warning) if MongoDB is temporarily unreachable; leave unset for strict production behaviour
 
 Secrets for automation sources are referenced *by environment variable name* (`credentialEnvVar`);
 the secret itself is never written to the database.
