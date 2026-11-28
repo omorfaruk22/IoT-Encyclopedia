@@ -101,7 +101,7 @@ See `.env.example`. The essentials:
 - `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS`
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` — used by the seed
 - `NEXT_PUBLIC_SITE_URL` — canonical URLs, sitemap, Open Graph
-Before shipping a change run `npm run verify` (typecheck + internal link check + smoke suite).
+Before shipping a change run `npm run verify` (typecheck + internal link check); `npm run verify:full` adds the smoke suite while the app is running.
 The backlog of planned work lives in **[ROADMAP-100-COMMITS.md](./ROADMAP-100-COMMITS.md)**.
 
 See **[ENVIRONMENT.md](./ENVIRONMENT.md)** for the full list of variables, examples and how to generate secrets.

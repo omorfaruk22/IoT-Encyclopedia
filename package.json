@@ -16,7 +16,8 @@
     "start": "next start -H 0.0.0.0 -p 3000",
     "test:smoke": "tsx scripts/smoke-test.ts",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck && npm run check:links && npm run test:smoke"
+    "verify": "npm run typecheck && npm run check:links",
+    "verify:full": "npm run verify && npm run test:smoke"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
