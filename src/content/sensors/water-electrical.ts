@@ -64,7 +64,7 @@ export const WATER_ELECTRICAL_SENSORS = [
     },
     applications: ["Water quality", "Aquaculture", "Hydroponics"],
     pricing: estPrice([450, 800], [4.0, 9.0]),
-    alternatives: ["turbidity-sensor", "water-ph-sensor"],
+    alternatives: ["turbidity-sensor", "soil-ph-sensor"],
     relatedSensors: ["turbidity-sensor", "water-leak-sensor"],
     tags: ["water", "tds", "conductivity", "analog"],
     images: [],

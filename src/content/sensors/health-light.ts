@@ -302,7 +302,7 @@ export const HEALTH_LIGHT_SENSORS = [
     applications: ["Lighting control", "Daylight logging", "Displays"],
     datasheetUrl: "https://www.mouser.com/datasheet/2/348/bh1750fvi-e-186247.pdf",
     pricing: estPrice([180, 320], [1.2, 3.0]),
-    alternatives: ["ldr", "tsl2591"],
+    alternatives: ["ldr"],
     relatedSensors: ["ldr"],
     tags: ["light", "lux", "i2c", "ambient"],
     images: [img("/images/sensors/bh1750.jpg", "BH1750 (GY-302) digital ambient light sensor module")],
