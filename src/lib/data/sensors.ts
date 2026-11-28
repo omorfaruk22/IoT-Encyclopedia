@@ -175,6 +175,8 @@ function inputFromExisting(sensor: Sensor): SensorInput {
 function normalize(input: SensorInput, existing?: Sensor | null) {
   const now = nowIso();
   const specs = { ...(input.specs ?? {}) } as SensorInput["specs"];
+  const tags = input.tags ?? [];
+  const description = input.description ?? "";
   const pricingInput = input.pricing ?? existing?.pricing ?? EMPTY_PRICING();
   const { min: voltageMin, max: voltageMax } = numericVoltage(specs.voltage ?? "");
   const manufacturer = input.manufacturerName?.trim() || undefined;
@@ -189,12 +191,28 @@ function normalize(input: SensorInput, existing?: Sensor | null) {
       `${input.description.slice(0, 150)}${input.description.length > 150 ? "…" : ""}`,
     keywords: input.seo?.keywords?.length
       ? input.seo.keywords
-      : [input.name, input.model, input.categorySlug, ...input.tags].slice(0, 10),
+      : [input.name, input.model, input.categorySlug, ...tags].slice(0, 10),
   };
 
   return {
     payload: {
       ...input,
+      measures: input.measures ?? [],
+      specificationTable: input.specificationTable ?? [],
+      pinConfiguration: input.pinConfiguration ?? [],
+      compatibleBoards: input.compatibleBoards ?? [],
+      codeExamples: input.codeExamples ?? [],
+      advantages: input.advantages ?? [],
+      limitations: input.limitations ?? [],
+      commonProblems: input.commonProblems ?? [],
+      useCases: input.useCases ?? { realWorld: [], industrial: [], homeAutomation: [], agriculture: [], iotProjects: [] },
+      applications: input.applications ?? [],
+      alternatives: input.alternatives ?? [],
+      relatedSensors: input.relatedSensors ?? [],
+      tags,
+      images: input.images ?? [],
+      faqs: input.faqs ?? [],
+      sources: input.sources ?? [],
       slug: input.slug || existing?.slug || slugify(`${input.name} ${input.model}`),
       manufacturerName: manufacturer ?? existing?.manufacturerName,
       pricing,

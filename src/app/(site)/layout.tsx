@@ -31,6 +31,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             session={session ? { name: session.name, role: session.role } : null}
             announcement={settings.announcement || undefined}
           />
+          {settings.maintenanceMode ? (
+            <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-[12px] font-medium text-amber-900 dark:text-amber-200">
+              The site is in maintenance mode — data may be temporarily out of date.
+            </div>
+          ) : null}
           <main className="flex-1">{children}</main>
           <Footer
             siteName={settings.siteName}
