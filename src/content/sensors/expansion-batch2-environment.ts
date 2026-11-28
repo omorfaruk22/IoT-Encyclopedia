@@ -52,6 +52,41 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
       { pin: "SCL", fn: "I²C clock", notes: "Pull-up" },
     ],
     wiringNotes: `I²C wiring: ${ARDUINO_I2C}. The BMP180 is 3.6 V maximum; use the 3V3 rail.`,
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "Library: Adafruit BMP085. The chip must run from 3.3 V - it is a 3.6 V part. Pressure is averaged over three conversions.",
+        code: `#include <Wire.h>
+#include <Adafruit_BMP085.h>          // also drives the BMP180
+
+Adafruit_BMP085 bmp;
+
+void setup() {
+  Serial.begin(115200);
+  if (!bmp.begin()) {                 // 0x77
+    Serial.println("BMP180 not found - check 3V3 and the I2C wiring");
+    while (true) delay(1000);
+  }
+}
+
+void loop() {
+  Serial.print(bmp.readTemperature(), 2); Serial.println(" C");
+  Serial.print(bmp.readPressure() / 100.0, 2); Serial.println(" hPa");
+  delay(1000);                        // one conversion already averages 3 samples
+}`,
+      },
+    ],
+    internalTechnology: "Piezoresistive MEMS pressure die plus a band-gap temperature element, factory-calibrated with a 176-bit E²PROM coefficient set (the calibrated successor of the BMP085) in a 7-pin LGA.",
+    commonProblems: [
+      { problem: "Readings jump by ±1 hPa between samples", solution: "Absolute accuracy is ±1 hPa; only the relative resolution is 0.12 hPa. Use the highest oversampling mode and average 8–16 conversions in software." },
+      { problem: "The library returns 0 °C or 85 °C", solution: "The E²PROM coefficients must be read before the first conversion, and BMP085-era libraries need to be switched into BMP180 mode explicitly." },
+    ],
+    useCases: {
+      realWorld: ["Indoor weather stations", "Room-level altitude reference"],
+      iotProjects: ["Weather nodes", "Floor detection indoors"],
+    },
     advantages: ["Well understood and cheap", "Good relative resolution for the price", "Tiny power draw"],
     limitations: ["Superseded by the BMP280/BMP388", "Many modules ship as BMP085 clones with different registers"],
     calibration: "Factory calibrated. Re-baseline sea-level pressure instead of recalibrating the sensor.",
@@ -101,6 +136,43 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
       { pin: "SCL", fn: "I²C clock", notes: "4.7 kΩ pull-up" },
     ],
     wiringNotes: `I²C wiring: ${ARDUINO_I2C}. Keep the supply clean — noise on VDD shows up directly in the object temperature.`,
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "Library: Adafruit MLX90614. The default object emissivity is 1.0; write 0.1-0.3 for bare metal or the reading will be low.",
+        code: `#include <Wire.h>
+#include <Adafruit_MLX90614.h>
+
+Adafruit_MLX90614 mlx;
+
+void setup() {
+  Serial.begin(115200);
+  if (!mlx.begin()) {                 // 0x5A
+    Serial.println("MLX90614 not found - power it from 3V3");
+    while (true) delay(1000);
+  }
+}
+
+void loop() {
+  Serial.print("ambient "); Serial.print(mlx.readAmbientTempC(), 2);
+  Serial.print(" C  object "); Serial.print(mlx.readObjectTempC(), 2);
+  Serial.println(" C");
+  delay(500);
+}`,
+      },
+    ],
+    internalTechnology: "A micromachined thermopile membrane behind an IR-transparent window, a second sensor for the package temperature, a 17-bit sigma-delta ADC and the linearisation logic, all inside a TO-39 can.",
+    commonProblems: [
+      { problem: "Object temperature reads ~3 °C low in a warm room", solution: "The field of view is 90° (or 35° on the BAA variant): fill it with the target, avoid air drafts, and set emissivity explicitly for shiny metals (≈0.1–0.3)." },
+      { problem: "I²C address 0x5A does not respond", solution: "The part is a 3.3 V device: most breakouts include pull-ups, so powering it from 5 V puts the bus out of spec. Run it from 3V3." },
+    ],
+    useCases: {
+      realWorld: ["Non-contact fever screening", "Motor and bearing temperature checks"],
+      industrial: ["Moving-part temperature", "Food-service surface checks"],
+      iotProjects: ["Contactless thermometer", "Hot-surface alarms"],
+    },
     advantages: ["Contactless, so it can measure moving or hot targets", "Factory calibrated digital output", "Wide object temperature range"],
     limitations: [
       "Reads only the surface, and emissivity of shiny metal breaks the reading",
@@ -156,6 +228,48 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
       { pin: "ALERT", fn: "Alert", notes: "Open-drain comparator output" },
     ],
     wiringNotes: `I²C wiring: ${ARDUINO_I2C}. If you need the quoted accuracy, mount it away from the MCU's own heat and let the board settle.`,
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "No library needed: the result register is a plain signed 16-bit value. The device powers up in continuous conversion mode, so one-shot triggers are optional.",
+        code: `#include <Wire.h>
+
+const uint8_t TMP117_ADDR = 0x48;     // ADD0 tied to GND
+
+void setup() {
+  Wire.begin();
+  Serial.begin(115200);
+}
+
+void loop() {
+  Wire.beginTransmission(TMP117_ADDR);
+  Wire.write(0x00);                   // temperature result register
+  if (Wire.endTransmission(false) != 0) {
+    Serial.println("TMP117 NACK - check the address strap");
+    delay(500);
+    return;
+  }
+  Wire.requestFrom(TMP117_ADDR, (uint8_t)2);
+  int16_t raw = (Wire.read() << 8) | Wire.read();
+
+  Serial.print(raw * 0.0078125, 4);   // 7.8125 mC per LSB
+  Serial.println(" C");
+  delay(500);
+}`,
+      },
+    ],
+    internalTechnology: "A bipolar sensing transistor with a 16-bit ADC and factory calibration that is NIST-traceable, in a 6-pin WSON package.",
+    commonProblems: [
+      { problem: "Reading drifts by about a degree when the board warms up", solution: "The die measures itself: keep it away from regulators and power LEDs, and use the alert pin rather than polling. Self-heating is ≈0.1 °C at 3.3 V." },
+      { problem: "Conversion result reads back as 0x0000", solution: "Either the device is in shutdown or a one-shot was not triggered: write 0x01 to the configuration register and wait ≈15.5 ms before reading register 0x00." },
+    ],
+    useCases: {
+      realWorld: ["Cold-chain loggers", "Calibration reference probes"],
+      industrial: ["Equipment thermal monitoring", "Battery pack temperature"],
+      iotProjects: ["Precision room thermometer", "Thermostat builds"],
+    },
     advantages: ["Best-in-class accuracy for the price class", "Very low power", "Wide supply range"],
     limitations: ["Bare die means it measures board temperature, not air temperature", "NTC-free accuracy still needs a settled thermal environment"],
     calibration: "Factory trimmed; no user calibration needed within the specified range.",
@@ -208,6 +322,55 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "The MAX6675 has no negative-temperature range: below 0 °C it reports 0 °C. Keep the cold junction (the chip itself) away from the hot zone, or the compensation will be wrong.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "Bit-banged software SPI so the frame layout is visible. Bit 2 of the word is the open-thermocouple flag; bits 14-3 are the temperature.",
+        code: `const uint8_t SCK_PIN = 13, CS_PIN = 10, SO_PIN = 12;
+
+void setup() {
+  pinMode(SCK_PIN, OUTPUT);
+  pinMode(CS_PIN, OUTPUT);
+  pinMode(SO_PIN, INPUT);
+  digitalWrite(CS_PIN, HIGH);
+  digitalWrite(SCK_PIN, LOW);
+  Serial.begin(115200);
+}
+
+void loop() {
+  digitalWrite(CS_PIN, LOW);
+  delayMicroseconds(10);
+
+  uint16_t word = 0;
+  for (uint8_t i = 0; i < 16; i++) {   // MAX6675 clocks out 16 bits
+    digitalWrite(SCK_PIN, HIGH);
+    word = (word << 1) | digitalRead(SO_PIN);
+    digitalWrite(SCK_PIN, LOW);
+  }
+  digitalWrite(CS_PIN, HIGH);
+
+  if (word & 0x0004) {
+    Serial.println("probe open");
+  } else {
+    Serial.print((word >> 3) * 0.25, 2);   // 12-bit result, 0.25 C per LSB
+    Serial.println(" C");
+  }
+  delay(250);                              // conversion takes 170-220 ms
+}`,
+      },
+    ],
+    internalTechnology: "A K-type thermocouple front end on one die: chopper-stabilised input amplifier, cold-junction compensation diode and a 12-bit ADC in an 8-pin SOIC.",
+    commonProblems: [
+      { problem: "Reads 0 °C or a nonsense value", solution: "Bit 2 of the 16-bit word flags an open thermocouple. Check probe polarity (red is positive on K-type) and the solder joints before suspecting the chip." },
+      { problem: "The reading lags real temperature changes badly", solution: "One conversion takes ≈170–220 ms, so read at 4–5 Hz at most and discard the first sample after power-up." },
+    ],
+    useCases: {
+      realWorld: ["Kiln and furnace monitoring", "3D printer hot ends"],
+      industrial: ["Oven profiling", "Heat-treatment logging"],
+      iotProjects: ["Soldering iron controller", "Wood-drying monitor"],
+    },
     advantages: ["Handles real thermocouples at kiln temperatures", "Cheap and simple SPI interface", "Detects an open thermocouple"],
     limitations: ["No below-zero readings", "±3 °C accuracy is far from precision work", "Slow: ~170 ms per conversion"],
     calibration: "None available in hardware; apply a single-point offset in software against a known reference if needed.",
@@ -258,6 +421,56 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "Read the whole 32-bit frame: bits 18–31 carry the fault flags and the internal temperature lives in the lower 16 bits, which is what you need for diagnostics.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "Read all four bytes every time: the fault bits live in the low half of the frame and are lost if only the temperature bits are read.",
+        code: `const uint8_t SCK_PIN = 13, CS_PIN = 10, SO_PIN = 12;
+
+void setup() {
+  pinMode(SCK_PIN, OUTPUT);
+  pinMode(CS_PIN, OUTPUT);
+  pinMode(SO_PIN, INPUT);
+  digitalWrite(CS_PIN, HIGH);
+  Serial.begin(115200);
+}
+
+void loop() {
+  digitalWrite(CS_PIN, LOW);
+  delayMicroseconds(10);
+
+  uint32_t frame = 0;
+  for (uint8_t i = 0; i < 32; i++) {   // MAX31855 clocks out 32 bits
+    digitalWrite(SCK_PIN, HIGH);
+    frame = (frame << 1) | digitalRead(SO_PIN);
+    digitalWrite(SCK_PIN, LOW);
+  }
+  digitalWrite(CS_PIN, HIGH);
+
+  if (frame & 0x00010000) {                 // fault bit
+    Serial.print("fault, internal ");
+    Serial.println(((frame >> 4) & 0x0FFF) * 0.0625, 2);
+  } else {
+    int32_t temp = ((int32_t)frame) >> 18;  // 14-bit signed, 0.25 C per LSB
+    Serial.print(temp * 0.25, 2);
+    Serial.println(" C");
+  }
+  delay(200);
+}`,
+      },
+    ],
+    internalTechnology: "A thermocouple front end with a 14-bit ADC, cold-junction compensation and a fault detector for open circuit, short-to-GND and short-to-VCC.",
+    commonProblems: [
+      { problem: "Reading is consistently a few degrees off", solution: "The cold junction is measured inside the package: keep the PCB away from the hot zone and watch the internal temperature reading for gradients across the board." },
+      { problem: "Fault flags appear intermittently", solution: "The 32-bit frame carries fault bits in the low half. Read all four bytes on every transaction and check bit 16 before trusting the temperature value." },
+    ],
+    useCases: {
+      realWorld: ["Industrial temperature panels", "Reflow oven control"],
+      industrial: ["Furnace monitoring", "Engine test benches"],
+      iotProjects: ["PID soldering station", "Smoker controller"],
+    },
     advantages: ["Handles negative temperatures, unlike the MAX6675", "Reports faults instead of returning garbage", "Fast enough for control loops"],
     limitations: ["3.6 V maximum supply — breakouts regulate", "Cold-junction compensation assumes the chip is isothermal with the connector"],
     calibration: "No user trim; use the internal temperature reading to sanity-check the cold junction.",
@@ -309,6 +522,47 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "Use 3-wire or 4-wire probes for anything serious: with 2-wire wiring the cable resistance lands directly in the temperature. Match RREF to the probe type and set the configuration register accordingly.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "Library: Adafruit MAX31865. The wiring mode and the reference resistor value are the two things that go wrong first.",
+        code: `#include <Adafruit_MAX31865.h>
+
+Adafruit_MAX31865 rtd = Adafruit_MAX31865(10);   // CS on D10
+
+#define R_NOMINAL 100.0     // PT100; use 1000.0 for PT1000
+#define R_REF     430.0     // reference resistor fitted on the board
+
+void setup() {
+  Serial.begin(115200);
+  rtd.begin(MAX31865_3WIRE);          // must match the probe wiring
+}
+
+void loop() {
+  uint8_t fault = rtd.readFault();
+  if (fault) {
+    Serial.print("fault 0x"); Serial.println(fault, HEX);
+    rtd.clearFault();
+  } else {
+    Serial.print(rtd.temperature(R_NOMINAL, R_REF), 3);
+    Serial.println(" C");
+  }
+  delay(1000);
+}`,
+      },
+    ],
+    internalTechnology: "A precision RTD front end: programmable excitation, a 15-bit ratiometric ADC, configurable 2/3/4-wire compensation and a fault register, on a single die.",
+    commonProblems: [
+      { problem: "Temperature pins at maximum or the fault flag is set", solution: "Usually an open RTD or an RREF mismatch: run the library fault check and verify the 430 Ω resistor for a PT100 (4.3 kΩ for PT1000) and the matching configuration." },
+      { problem: "Reading is a few degrees high", solution: "2-wire wiring adds the cable resistance to the measurement. Move to 3-wire or 4-wire, then set the same wiring mode in the configuration register." },
+    ],
+    useCases: {
+      realWorld: ["Steriliser and autoclave monitoring", "Calibration baths"],
+      industrial: ["Process temperature loops", "Heat-block control"],
+      iotProjects: ["Precision thermometer", "Replacing a thermocouple in an oven"],
+    },
     advantages: ["Ratiometric measurement cancels excitation drift", "Real PT100/PT1000 support", "Fault register tells you when the probe has failed"],
     limitations: ["Requires an external reference resistor", "Needs the RTD offset trim for quoted accuracy", "SPI wiring is more involved than an analog sensor"],
     calibration: "Set the RTD nominal and reference resistor values in code, then apply the one-point offset trim against a known temperature.",
@@ -359,6 +613,46 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
       { pin: "CSB", fn: "Chip select", notes: "High for I²C" },
     ],
     wiringNotes: `I²C wiring: ${ARDUINO_I2C}. There is no on-chip regulator: 3.3 V only.`,
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "Library: MS5611 by Rob Tillaart. It reads the six PROM coefficients once and applies the second-order compensation.",
+        code: `#include <Wire.h>
+#include <MS5611.h>          // MS5611 by Rob Tillaart
+
+MS5611 baro(0x77);
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  if (!baro.begin()) {
+    Serial.println("MS5611 not found");
+    while (true) delay(1000);
+  }
+  baro.setOversampling(OSR_ULTRA_HIGH);
+}
+
+void loop() {
+  if (baro.read() == MS5611_READ_OK) {
+    Serial.print(baro.getTemperature(), 2); Serial.print(" C  ");
+    Serial.print(baro.getPressure(), 2);    Serial.println(" mbar");
+  }
+  delay(500);
+}`,
+      },
+    ],
+    internalTechnology: "A piezoresistive pressure die and a separate temperature sensor feeding a 24-bit sigma-delta ADC, with six factory calibration coefficients in an internal PROM.",
+    commonProblems: [
+      { problem: "Altitude output jumps around", solution: "Raw pressure is quieter than the digits suggest: average 16 or more samples, low-pass the result, and keep the port out of sunlight and airflow." },
+      { problem: "PROM reads 0x0000 or 0xFFFF", solution: "The device needs ≈10 ms after the reset command (0x1E). Read the coefficients once and cache them instead of on every sample." },
+    ],
+    useCases: {
+      realWorld: ["Drone altitude hold", "Weather station pressure"],
+      industrial: ["Cleanroom differential pressure", "Tank level by hydrostatic pressure"],
+      iotProjects: ["Barometric altimeter", "Indoor floor detection"],
+    },
     advantages: ["Excellent resolution for altitude", "Both SPI and I²C on one part", "Proven in flight controllers"],
     limitations: ["Reads PROM coefficients — a wrong CRC means garbage numbers", "Absolute accuracy is modest; only relative resolution is special"],
     calibration: "The PROM coefficients are the calibration; verify their CRC on startup and store the sea-level reference at boot.",
@@ -408,6 +702,47 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "The heater draws ~150 mA: do not power it from a 3.3 V regulator pin. The AO voltage is 5 V, so divide it down before an ESP32 ADC.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "The MQ family is read as a resistance ratio, never as ppm. R0 must come from a clean-air measurement after the full burn-in.",
+        code: `const uint8_t MQ_PIN = A0;
+const float LOAD_KOHM = 10.0;      // module load resistor
+float r0 = 0;
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("warming up: 48 h burn-in is required for real use");
+  delay(30000);                    // short wait only - see the note
+  r0 = 0;
+  for (int i = 0; i < 100; i++) { r0 += readRs(); delay(50); }
+  r0 /= 100.0;                     // clean-air Rs taken as R0
+}
+
+float readRs() {
+  int adc = analogRead(MQ_PIN);                       // 0-1023
+  float volts = adc * (5.0 / 1023.0);
+  return LOAD_KOHM * (5.0 - volts) / volts;           // Rs in kOhm
+}
+
+void loop() {
+  float ratio = readRs() / r0;
+  Serial.print("Rs/R0 = "); Serial.println(ratio, 3);
+  delay(1000);
+}`,
+      },
+    ],
+    internalTechnology: "A tin-dioxide semiconductor layer on a heated alumina tube with a nichrome heater coil and two sensing electrodes, packaged with a metal cap and mesh filter.",
+    commonProblems: [
+      { problem: "Baseline creeps upward over hours", solution: "The element needs a 24–48 h burn-in before readings settle, and the heater must stay powered continuously. Humidity shifts the baseline too." },
+      { problem: "Everything except alcohol sets it off", solution: "Cross-sensitivity is inherent: petrol vapour, smoke and humidity all move the resistance. A controlled chamber and a clean-air zero are the minimum for a usable ratio." },
+    ],
+    useCases: {
+      realWorld: ["Breathalyser demonstrations", "Workshop fume hints"],
+      iotProjects: ["Alcohol sensor demo", "Ventilation trigger"],
+    },
     advantages: ["Very cheap", "Simple analog interface"],
     limitations: ["Not selective: detects many VOCs and responds to humidity and temperature", "Needs long burn-in", "Cannot be calibrated to a legal breath-alcohol standard"],
     calibration: "None that makes it quantitative. Record a clean-air baseline and treat changes as relative only.",
@@ -458,6 +793,44 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "Gas sensors need airflow. Enclosing one behind a sealed lid hides leaks and lengthens response time; mount it with a vent hole and away from the heater's own convection.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "Methane sensitivity sits in a narrow heater band; the ratio only becomes meaningful once the element has burned in for 24-48 hours.",
+        code: `const uint8_t MQ_PIN = A0;
+const float LOAD_KOHM = 10.0;
+float r0 = 0;
+
+float readRs() {
+  float volts = analogRead(MQ_PIN) * (5.0 / 1023.0);
+  return LOAD_KOHM * (5.0 - volts) / volts;
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(30000);                       // heater needs to stabilise
+  for (int i = 0; i < 100; i++) { r0 += readRs(); delay(50); }
+  r0 /= 100.0;
+}
+
+void loop() {
+  Serial.print("Rs/RO = "); Serial.println(readRs() / r0, 3);
+  delay(1000);
+}`,
+      },
+    ],
+    internalTechnology: "A tin-dioxide sensing layer on a heated tube, with the heater temperature chosen for methane and natural gas rather than for CO or alcohol.",
+    commonProblems: [
+      { problem: "Reading saturates in clean air", solution: "The load resistor and the supply must match the datasheet; an analog pin that is railed means the load resistor is far too large for the module." },
+      { problem: "Alarm triggers on humid days", solution: "Humidity changes the baseline more than 1000 ppm of methane would. Store a clean-air reference per humidity band, or accept that this is a trend sensor." },
+    ],
+    useCases: {
+      realWorld: ["Kitchen gas-leak hints", "Biogas digester monitoring"],
+      agriculture: ["Biogas plant leak checks"],
+      iotProjects: ["Gas leak buzzer", "Cooking-gas indicator"],
+    },
     advantages: ["Cheap early warning of a gas smell", "Simple wiring"],
     limitations: ["Not selective and not calibrated", "Requires long burn-in and periodic re-zeroing", "Humidity and temperature shift the baseline"],
     calibration: "Zero against clean outdoor air; a true calibration needs a certified gas mixture, which hobby modules cannot hold.",
@@ -509,6 +882,49 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "Do not leave the heater at 5 V permanently: it desensitises the layer and shortens life. Drive the cycle with a transistor or a spare GPIO through a MOSFET.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "The heater cycle is the whole point of this sensor: without it the readings drift and react to everything except CO.",
+        code: `const uint8_t MQ_PIN = A0;
+const uint8_t HEATER_PIN = 7;       // MOSFET gate driving the heater
+float r0 = 0;
+
+float readRs() {
+  float volts = analogRead(MQ_PIN) * (5.0 / 1023.0);
+  return 10.0 * (5.0 - volts) / volts;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(HEATER_PIN, OUTPUT);
+  delay(30000);
+  for (int i = 0; i < 100; i++) { r0 += readRs(); delay(50); }
+  r0 /= 100.0;
+}
+
+void loop() {
+  digitalWrite(HEATER_PIN, LOW);       // 1.4 V low phase via PWM divider
+  delay(60000);
+  float low = readRs();                // sample near the end of the low phase
+  digitalWrite(HEATER_PIN, HIGH);      // 5 V cleaning phase
+  delay(90000);
+
+  Serial.print("low-phase Rs/R0 = "); Serial.println(low / r0, 3);
+}`,
+      },
+    ],
+    internalTechnology: "A tin-dioxide layer whose sensitivity to CO depends on the heater temperature, which is why the heater is cycled between a low and a high setpoint.",
+    commonProblems: [
+      { problem: "The reading never settles", solution: "The 60 s / 90 s heater cycle must be implemented: sample near the end of the low phase, and keep the cycle running continuously." },
+      { problem: "Hydrogen or alcohol reads as CO", solution: "The element is not selective. Use the ratio between the low and high phases as a crude discriminator, and never treat the output as a calibrated ppm figure." },
+    ],
+    useCases: {
+      realWorld: ["Combustion teaching labs", "Garage air-quality hints"],
+      iotProjects: ["CO trend logger", "Gas alarm exercise"],
+    },
     advantages: ["Cheapest way to demonstrate CO sensing", "Simple analog output", "Widely documented"],
     limitations: ["Cross-sensitive to hydrogen, alcohol and humidity", "Requires the heater cycle for any stability", "Cannot be certified or legally relied on"],
     calibration: "Clean-air baseline plus a curve fit; real calibration needs bottled CO and a chamber.",
@@ -559,6 +975,45 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
       { pin: "DO", fn: "Digital threshold", notes: "Potentiometer set" },
     ],
     wiringNotes: "Hydrogen is buoyant: mount the sensor at the top of an enclosure, not the floor.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "The threshold is only a trend indicator: humidity and alcohol move the same ratio.",
+        code: `const uint8_t MQ_PIN = A0;
+float r0 = 0;
+
+float readRs() {
+  float volts = analogRead(MQ_PIN) * (5.0 / 1023.0);
+  return 10.0 * (5.0 - volts) / volts;
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(30000);
+  for (int i = 0; i < 100; i++) { r0 += readRs(); delay(50); }
+  r0 /= 100.0;
+}
+
+void loop() {
+  float ratio = readRs() / r0;
+  Serial.print("Rs/R0 = "); Serial.print(ratio, 3);
+  Serial.println(ratio < 0.7 ? "  <- hydrogen trend" : "");
+  delay(1000);
+}`,
+      },
+    ],
+    internalTechnology: "A tin-dioxide layer on a heated tube tuned for hydrogen, with the same analog divider and heater arrangement as the rest of the MQ family.",
+    commonProblems: [
+      { problem: "Output sits at the rail", solution: "Check the load resistor and warm-up time; a cold element reads as very high resistance, so the first minutes after power-up are meaningless." },
+      { problem: "Humidity and alcohol dominate", solution: "Hydrogen is only one reducing gas: use the sensor as a relative indicator and keep a clean-air reference that is refreshed in the same conditions." },
+    ],
+    useCases: {
+      realWorld: ["Battery-room ventilation hints", "Fuel-cell experiment monitoring"],
+      industrial: ["Hydrogen leak trends", "Electrolyser benches"],
+      iotProjects: ["Leak buzzer prototype", "Fuel-cell test rig"],
+    },
     advantages: ["Cheap hydrogen indication", "Works with a single ADC pin"],
     limitations: ["Poor selectivity", "Needs burn-in", "Cannot measure concentration reliably"],
     calibration: "Clean-air zero only; quantitative calibration requires certified gas.",
@@ -610,6 +1065,43 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "Each channel needs its own load resistor; breakout boards include them. The pulses of the three heaters will disturb a nearby humidity sensor's readings by warming the air.",
+    codeExamples: [
+      {
+        board: "Arduino UNO",
+        language: "arduino",
+        notes:
+          "The three channels are a fingerprint, not three calibrated meters: the ratios between them carry the useful information.",
+        code: `const uint8_t CO_PIN   = A0;
+const uint8_t NO2_PIN  = A1;
+const uint8_t NH3_PIN  = A2;
+
+void setup() {
+  Serial.begin(115200);
+  delay(30000);                 // micro-hotplate needs to stabilise
+}
+
+void loop() {
+  int co  = analogRead(CO_PIN);
+  int no2 = analogRead(NO2_PIN);
+  int nh3 = analogRead(NH3_PIN);
+
+  Serial.print("CO ");  Serial.print(co);
+  Serial.print("  NO2 "); Serial.print(no2);
+  Serial.print("  NH3 "); Serial.println(nh3);
+  delay(1000);
+}`,
+      },
+    ],
+    internalTechnology: "Four independent tin-dioxide sensing layers (CO, NO₂, NH₃ and a reducing-gas channel) on one micro-hotplate die, each with its own heater and load resistor.",
+    commonProblems: [
+      { problem: "All three channels react to the same gas", solution: "That is the design: the three outputs form a fingerprint. Calibrate and compare ratios between channels instead of trusting absolute ppm values." },
+      { problem: "The NO₂ channel reads near zero always", solution: "The oxidising-gas element has a much higher resistance and needs a different load resistor. Check the module's resistor values against the datasheet." },
+    ],
+    useCases: {
+      realWorld: ["Urban air-quality nodes", "Vehicle exhaust experiments"],
+      industrial: ["Stack and fume trends"],
+      iotProjects: ["Multi-gas air-quality node", "Indoor/outdoor comparison"],
+    },
     advantages: ["Three sensing chemistries in one part", "Can distinguish oxidising from reducing events", "Good for air-quality research prototypes"],
     limitations: [
       "Still not selective or calibrated",
@@ -666,6 +1158,37 @@ export const EXPANSION_BATCH2_ENV_SENSORS = [
     ],
     wiringNotes:
       "Mount it with the airflow direction marked on the housing pointing up or along the duct. Its fan is the component that fails first in dusty installations — run the cleaning cycle regularly.",
+    codeExamples: [
+      {
+        board: "Protocol sequence",
+        language: "text",
+        notes:
+          "Shown as a protocol sequence because the framing (word + CRC per word) is where most implementations fail. Use the vendor library for production code.",
+        code: `SPS30 over I2C (addr 0x69), 16-bit command + 16-bit data,
+each data word followed by a CRC byte (poly 0x31, init 0xFF).
+
+1  wake / probe          read 0x0000 status flag register
+2  start measurement     0x0010  0x0300   (big-endian arguments)
+3  wait until data ready read 0x0202 until the low byte reads 0x01
+4  read measurement      0x0300, 60 bytes:
+      4 floats MC 1.0, 2.5, 4.0, 10.0 ug/m3
+      4 floats NC 0.5, 1.0, 2.5, 4.0 /cm3
+      4 floats typical particle size (um)
+5  stop measurement      0x0104
+6  fan cleaning          0x5607`,
+      },
+    ],
+    internalTechnology: "A laser scattering cell with a fan, photodiode and on-chip signal processing that outputs mass and number concentrations per PM bin over I²C or UART.",
+    commonProblems: [
+      { problem: "Fan error, no measurements", solution: "The fan needs a clean 5 V supply and the automatic cleaning interval enabled; read the status register for fan and laser faults." },
+      { problem: "PM values are high in a clean room", solution: "The optical chamber collects dust over weeks. Run the fan-cleaning command and cross-check against a reference before trusting absolute numbers." },
+    ],
+    useCases: {
+      realWorld: ["Indoor air-quality monitoring", "Wildfire smoke tracking"],
+      industrial: ["Cleanroom particle trending", "Duct monitoring"],
+      agriculture: ["Dust in grain stores"],
+      iotProjects: ["PM2.5 dashboard", "Air-quality map node"],
+    },
     advantages: ["Real laser particle counting, not a photo-diode guess", "Fan-assisted airflow gives repeatable results", "Reports size fractions separately"],
     limitations: ["Costs noticeably more than a PMS5003", "Needs 5 V and ~60 mA", "Fan bearing life limits long-term deployments"],
     calibration: "Factory calibrated against reference instruments; no field calibration offered.",

@@ -151,6 +151,8 @@ Rule of thumb: one task = one commit with a message that says *why*.
 - [x] Every record hand-transcribed from the device datasheet, marked `estimated`, with a provenance note
 - [x] `safetyNotice` text on every MOx gas sensor, both thermocouple front ends, the mains sensors and the pH probe
 - [x] `npm run check:links` clean: all `alternatives` / `relatedSensors` resolve (87 sensors, 12 boards, 14 modules)
+- [x] Editorial depth for every new record: `internalTechnology`, two troubleshooting entries and one runnable code example (bit-banged SPI/UART frame references where a library would hide the protocol)
+- [x] Content refresh pass (`refreshSeedContent`) so an existing database receives those fields without touching prices, images or admin edits
 - [ ] Real photos and machine-linked datasheet URLs for batch 2 (same blocker as batch 1)
 
 ## Multi-provider collection (done 2026-11-28)

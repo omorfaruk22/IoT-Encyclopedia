@@ -103,8 +103,17 @@ manufacturers, editorial). Two paths move them into MongoDB:
 | Fresh database | `npm run db:seed` or `AUTO_SEED_EMPTY=true` on the deployment |
 | Existing database that needs new records | `npm run db:sync-content` or `AUTO_SYNC_CONTENT=true` on the deployment |
 
-`db:sync-content` is **insert-only** by slug: a record that already exists is never
-touched, so admin edits are safe. The build sandbox has no network route to Atlas, so
+`db:sync-content` inserts missing slugs, then refreshes **editorial content** on records that
+already exist — but only where it is safe:
+
+- a record carrying a `seedFingerprint` is refreshed only while its content still matches that
+  fingerprint, i.e. nobody edited it in the admin console;
+- a record without one (seeded before fingerprints existed) only receives fields that are empty
+  today, so no existing value is replaced;
+- prices, images, status, verification and popularity are never touched by a refresh.
+
+Pass `--insert-only` to skip the refresh. That is how a content improvement (new code examples,
+a corrected specification) reaches a database that is already populated. The build sandbox has no network route to Atlas, so
 production uses the flag: it runs once per server instance on the first request.
 
 New records state their own provenance. Anything transcribed by hand without a linked
@@ -259,6 +268,14 @@ curl -X POST https://your-site/api/cron/collect \
 `vercel.json` already registers a daily cron for `/api/cron/collect`. Vercel sends
 `Authorization: Bearer $CRON_SECRET` automatically when an environment variable with that name exists,
 so no extra configuration is needed after setting the secret.
+
+### Refreshing editorial content
+
+Adding `internalTechnology`, code examples or troubleshooting notes to a record that is already in
+the database is not an insert, so `db:sync-content` also runs a refresh pass. It reports four
+counts: `updated` (fingerprint matched, seeded content changed), `filled` (empty fields populated on
+a legacy record), `upToDate` and `skippedEdited` (an editor changed the record, so it was left alone).
+`AUTO_SYNC_CONTENT=true` runs the same pass once per deployment instance.
 
 ### First-run seeding on a fresh database
 

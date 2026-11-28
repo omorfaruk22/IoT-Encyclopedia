@@ -1,5 +1,5 @@
 import { countSensors } from "./data/sensors";
-import { seedDatabase, syncMissingContent } from "./seed";
+import { refreshSeedContent, seedDatabase, syncMissingContent } from "./seed";
 
 /**
  * Optional first-run seeding for fresh MongoDB deployments.
@@ -51,6 +51,12 @@ export async function ensureSeeded(): Promise<void> {
         const result = await syncMissingContent();
         const total = Object.values(result.inserted).reduce((sum, count) => sum + count, 0);
         console.log(`[bootstrap] content sync: ${total} new record(s)`, JSON.stringify(result.inserted));
+
+        // Fill or update editorial content on records that already exist (a no-op once current).
+        const refreshed = await refreshSeedContent();
+        console.log(
+          `[bootstrap] content refresh: ${refreshed.updated} updated, ${refreshed.filled} filled, ${refreshed.skippedEdited} edited records left alone`,
+        );
       }
       s.done = true;
     } catch (error) {
