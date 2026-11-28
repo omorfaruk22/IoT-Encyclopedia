@@ -186,9 +186,7 @@ function normalize(input: SensorInput, existing?: Sensor | null) {
   };
   const seo = {
     title: input.seo?.title || `${input.name} (${input.model}) — Specs, Pinout, Code & Price`,
-    description:
-      input.seo?.description ||
-      `${input.description.slice(0, 150)}${input.description.length > 150 ? "…" : ""}`,
+    description: input.seo?.description || `${description.slice(0, 150)}${description.length > 150 ? "…" : ""}`,
     keywords: input.seo?.keywords?.length
       ? input.seo.keywords
       : [input.name, input.model, input.categorySlug, ...tags].slice(0, 10),
