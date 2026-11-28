@@ -382,24 +382,26 @@ export default async function SensorDetailPage({ params }: PageProps) {
                         <PinIcon className="h-3.5 w-3.5" /> Pinout
                       </p>
                     </div>
-                    <table className="w-full text-left text-[12px]">
-                      <thead className="bg-[var(--surface-muted)] text-[10px] uppercase tracking-wide ink-muted">
-                        <tr>
-                          <th className="px-3 py-2">Pin</th>
-                          <th className="px-3 py-2">Function</th>
-                          <th className="px-3 py-2">Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--border)]">
-                        {sensor.pinConfiguration.map((pin) => (
-                          <tr key={`${pin.pin}-${pin.fn}`}>
-                            <td className="px-3 py-2 font-semibold">{pin.pin}</td>
-                            <td className="px-3 py-2">{pin.fn}</td>
-                            <td className="px-3 py-2 ink-muted">{pin.notes ?? "—"}</td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[320px] text-left text-[12px]">
+                        <thead className="bg-[var(--surface-muted)] text-[10px] uppercase tracking-wide ink-muted">
+                          <tr>
+                            <th className="px-3 py-2">Pin</th>
+                            <th className="px-3 py-2">Function</th>
+                            <th className="px-3 py-2">Notes</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border)]">
+                          {sensor.pinConfiguration.map((pin) => (
+                            <tr key={`${pin.pin}-${pin.fn}`}>
+                              <td className="px-3 py-2 font-semibold">{pin.pin}</td>
+                              <td className="px-3 py-2">{pin.fn}</td>
+                              <td className="px-3 py-2 ink-muted">{pin.notes ?? "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </Card>
                 ) : null}
                 <div className="space-y-3">

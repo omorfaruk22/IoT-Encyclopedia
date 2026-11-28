@@ -143,6 +143,16 @@ Rule of thumb: one task = one commit with a message that says *why*.
 - [ ] Product photos for the new records (needs the image pipeline + licensed sources)
 - [ ] Machine-linked datasheet URLs, which upgrade a record from `estimated` to `verified`
 
+## Catalogue expansion, batch 2 (done 2026-11-28)
+
+- [x] 30 further sensor records → catalogue now **87 sensors** across 14 categories
+- [x] Environmental / gas: BMP180, MLX90614, TMP117, MAX6675, MAX31855, MAX31865, MS5611, MQ-3, MQ-4, MQ-7, MQ-8, MQ-9, MICS-6814, SPS30
+- [x] Position, current, optical, audio and water: VL6180X, RCWL-0516, LD2410, GP2Y0A21YK0F, GP2Y0A41SK0F, AS5600, ACS758, SCT-013-000, ZMPT101B, INA3221, TSL2591, VEML6070, APDS-9960, MAX9814, SW-420, Gravity pH (SEN0161)
+- [x] Every record hand-transcribed from the device datasheet, marked `estimated`, with a provenance note
+- [x] `safetyNotice` text on every MOx gas sensor, both thermocouple front ends, the mains sensors and the pH probe
+- [x] `npm run check:links` clean: all `alternatives` / `relatedSensors` resolve (87 sensors, 12 boards, 14 modules)
+- [ ] Real photos and machine-linked datasheet URLs for batch 2 (same blocker as batch 1)
+
 ## Multi-provider collection (done 2026-11-28)
 
 - [x] Project audit against the "500 devices / multi-API" brief (`docs/AUDIT-2026-11-28.md`)

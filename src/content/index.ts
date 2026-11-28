@@ -12,6 +12,8 @@ import { INDUSTRIAL_MISC_SENSORS } from "./sensors/industrial-misc";
 import { EXPANSION_ENV_SENSORS } from "./sensors/expansion-environment";
 import { EXPANSION_GAS_SENSORS } from "./sensors/expansion-gas";
 import { EXPANSION_MOTION_SENSORS } from "./sensors/expansion-motion-electrical";
+import { EXPANSION_BATCH2_ENV_SENSORS } from "./sensors/expansion-batch2-environment";
+import { EXPANSION_BATCH2_MISC_SENSORS } from "./sensors/expansion-batch2-misc";
 
 export const SENSOR_SEEDS = [
   ...CLIMATE_SENSORS,
@@ -23,6 +25,8 @@ export const SENSOR_SEEDS = [
   ...EXPANSION_ENV_SENSORS,
   ...EXPANSION_GAS_SENSORS,
   ...EXPANSION_MOTION_SENSORS,
+  ...EXPANSION_BATCH2_ENV_SENSORS,
+  ...EXPANSION_BATCH2_MISC_SENSORS,
 ];
 
 export {
