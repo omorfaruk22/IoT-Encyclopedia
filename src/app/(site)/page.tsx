@@ -82,13 +82,13 @@ export default async function HomePage() {
       {/* ------------------------------- hero ------------------------------- */}
       <section className="hero-glow relative overflow-hidden border-b border-[var(--border)]">
         <div className="pointer-events-none absolute inset-0 grid-lines opacity-40" aria-hidden />
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:px-8 lg:pb-20 lg:pt-16">
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-12 pt-9 sm:gap-10 sm:px-6 sm:pb-14 sm:pt-12 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:px-8 lg:pb-20 lg:pt-16">
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand-500/25 bg-brand-500/10 px-3 py-1 text-[11px] font-semibold text-brand-700 dark:text-brand-300">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-brand-500/25 bg-brand-500/10 px-2.5 py-1 text-[10.5px] font-semibold text-brand-700 sm:gap-2 sm:px-3 sm:text-[11px] dark:text-brand-300">
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brand-600 text-[9px] text-white">🌐</span>
               Global reference &amp; Bangladesh price index
             </span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+            <h1 className="mt-4 text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:mt-5 sm:text-4xl md:text-5xl lg:text-[3.4rem]">
               Explore the World of
               <span className="block bg-gradient-to-r from-brand-600 via-brand-500 to-accent-500 bg-clip-text text-transparent">
                 IoT Sensors &amp; Devices
@@ -113,7 +113,7 @@ export default async function HomePage() {
               />
             </div>
 
-            <dl className="mt-8 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="mt-7 grid max-w-xl grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3 lg:grid-cols-4">
               {[
                 { label: "Sensors", value: totalSensors, icon: Gauge },
                 { label: "Categories", value: categories.length, icon: Layers },
@@ -191,7 +191,7 @@ export default async function HomePage() {
               <h2 className="section-title">Popular Sensors</h2>
               <p className="mt-1 pl-3.5 text-sm ink-muted">The modules engineers reach for first.</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <CurrencyToggle className="hidden sm:inline-flex" />
               <ButtonLink href="/sensors" variant="outline" size="sm">
                 View all

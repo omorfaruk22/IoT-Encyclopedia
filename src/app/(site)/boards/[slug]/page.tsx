@@ -89,7 +89,7 @@ export default async function BoardDetailPage({ params }: Props) {
 
           <section className="mt-8">
             <h2 className="section-title mb-4">Pinout &amp; GPIO notes</h2>
-            <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
               <table className="w-full text-left text-[12px]">
                 <thead className="bg-[var(--surface-muted)] text-[10px] uppercase tracking-wide ink-muted">
                   <tr>

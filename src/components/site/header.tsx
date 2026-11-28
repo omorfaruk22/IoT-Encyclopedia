@@ -69,7 +69,7 @@ export function Header({ siteName, tagline, categories, boards, session, announc
           {announcement}
         </div>
       ) : null}
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
         <Logo siteName={siteName} tagline={tagline} />
 
         <nav className="ml-auto hidden items-center gap-0.5 xl:flex" aria-label="Main navigation">
@@ -181,7 +181,7 @@ export function Header({ siteName, tagline, categories, boards, session, announc
       </div>
 
       {mobileOpen ? (
-        <div className="border-t border-[var(--border)] bg-[var(--surface)] px-4 pb-5 pt-3 xl:hidden">
+        <div className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-[var(--border)] bg-[var(--surface)] px-4 pb-6 pt-3 xl:hidden">
           <div className="grid gap-1">
             {primary.map((item) => (
               <Link
@@ -201,7 +201,7 @@ export function Header({ siteName, tagline, categories, boards, session, announc
               <Link
                 key={category.slug}
                 href={`/categories/${category.slug}`}
-                className="rounded-lg border border-[var(--border)] px-2.5 py-2 text-[12px] ink-muted"
+                className="truncate rounded-lg border border-[var(--border)] px-2.5 py-2 text-[12px] ink-muted"
               >
                 {category.name}
               </Link>
@@ -209,7 +209,7 @@ export function Header({ siteName, tagline, categories, boards, session, announc
           </div>
           <Link
             href={session ? "/admin/dashboard" : "/admin/login"}
-            className="mt-4 flex h-10 items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white"
+            className="mt-4 flex h-11 items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white"
           >
             {session ? "Open admin dashboard" : "Admin sign in"}
           </Link>

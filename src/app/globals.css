@@ -1,5 +1,25 @@
 @import "tailwindcss";
 
+/* --- mobile baseline ------------------------------------------------------ */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Guard against a stray wide child turning the whole page into a scroll area. */
+body {
+  overflow-x: hidden;
+}
+
+/* iOS Safari zooms the page when a focused field is smaller than 16px. */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -101,7 +121,7 @@
     box-shadow: var(--shadow-card);
   }
   .section-heading {
-    @apply flex items-end justify-between gap-4;
+    @apply flex flex-wrap items-end justify-between gap-3 sm:gap-4;
   }
   .section-title {
     @apply relative pl-3.5 text-xl font-bold sm:text-2xl;

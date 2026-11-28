@@ -331,7 +331,7 @@ export default async function SensorDetailPage({ params }: PageProps) {
           {/* -------------------------- specifications ----------------------- */}
           <section id="specifications" className="scroll-mt-32 pt-10">
             <h2 className="section-title mb-4">Technical specifications</h2>
-            <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
               <table className="w-full text-left text-[12.5px]">
                 <caption className="sr-only">Technical specifications for {sensor.name}</caption>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -563,7 +563,7 @@ export default async function SensorDetailPage({ params }: PageProps) {
               <PriceInfoBlock info={sensor.pricing.usd} label="International (USD)" />
             </div>
             {sensor.pricing.bdt.sellers.length ? (
-              <Card className="mt-3 overflow-hidden">
+              <Card className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-[12px]">
                   <thead className="bg-[var(--surface-muted)] text-[10px] uppercase tracking-wide ink-muted">
                     <tr>

@@ -151,7 +151,7 @@ export default async function SensorsPage({
             <div className="w-full sm:max-w-md">
               <SearchBar placeholder="Filter these results by name or model…" />
             </div>
-            <form action="/sensors" method="get" className="flex items-center gap-2">
+            <form action="/sensors" method="get" className="flex flex-wrap items-center gap-2">
               {Object.entries(params).map(([key, value]) =>
                 key !== "sort" && key !== "page" && typeof value === "string" ? (
                   <input key={key} type="hidden" name={key} value={value} />

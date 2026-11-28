@@ -222,8 +222,8 @@ export function FilterPanel({
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2 lg:hidden">
-        <Button variant="outline" size="sm" onClick={() => setOpen((value) => !value)}>
+      <div className="mb-4 flex flex-wrap items-center gap-2 lg:hidden">
+        <Button variant="outline" size="sm" className="h-10 flex-1 sm:flex-none" onClick={() => setOpen((value) => !value)}>
           <SlidersHorizontal className="h-4 w-4" />
           Filters {activeCount > 0 ? `(${activeCount})` : ""}
         </Button>
@@ -231,7 +231,7 @@ export function FilterPanel({
       </div>
 
       <aside className={cn("lg:sticky lg:top-24", open ? "block" : "hidden lg:block")} aria-label="Filters">
-        <div className="card p-4">
+        <div className="card max-h-[75dvh] overflow-y-auto p-4 lg:max-h-none lg:overflow-visible">
           <div className="mb-4 flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-[13px] font-bold">
               <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
