@@ -1,5 +1,21 @@
 import { NextResponse } from "next/server";
+import type { z } from "zod";
 import { withAuth, jsonError } from "@/lib/auth/guard";
+import { ApiError, assertKnownKeys, readJsonBody } from "@/lib/http/body";
+import {
+  automationSourceSchema,
+  boardInputSchema,
+  categoryInputSchema,
+  communicationInputSchema,
+  glossaryInputSchema,
+  manufacturerInputSchema,
+  mediaInputSchema,
+  priceInputSchema,
+  projectInputSchema,
+  sensorInputSchema,
+  tutorialInputSchema,
+  userInputSchema,
+} from "@/lib/validation/schemas";
 import { hasRole } from "@/lib/auth/session";
 import {
   createCategory,
@@ -106,16 +122,34 @@ const RESOURCES = [
 type Resource = (typeof RESOURCES)[number];
 
 function forbidden(minimum: "admin" | "editor"): NextResponse {
-  return NextResponse.json({ error: `Requires ${minimum} role` }, { status: 403 });
+  return jsonError(`Requires ${minimum} role`, 403, undefined, "insufficient_role");
 }
 
-async function readBody(request: Request): Promise<Record<string, unknown>> {
-  try {
-    const body = await request.json();
-    return body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
+/** Write bodies are checked against these shapes; resources without a schema pass through. */
+const BODY_SCHEMAS: Partial<Record<Resource, z.ZodObject<z.ZodRawShape>>> = {
+  sensors: sensorInputSchema,
+  categories: categoryInputSchema,
+  manufacturers: manufacturerInputSchema,
+  boards: boardInputSchema,
+  communication: communicationInputSchema,
+  projects: projectInputSchema,
+  tutorials: tutorialInputSchema,
+  glossary: glossaryInputSchema,
+  users: userInputSchema,
+  media: mediaInputSchema,
+  "price-history": priceInputSchema,
+  automation: automationSourceSchema,
+};
+
+function validateBody(resource: string, body: Record<string, unknown>): Record<string, unknown> {
+  const schema = BODY_SCHEMAS[resource as Resource];
+  if (schema) assertKnownKeys(body, schema, resource);
+  return body;
+}
+
+function errorResponse(error: unknown, fallback: string): NextResponse {
+  if (error instanceof ApiError) return jsonError(error.message, error.status, error.details, error.code);
+  return jsonError((error as Error).message || fallback, 400);
 }
 
 export const GET = withAuth<Params>("viewer", async (session, request, context) => {
@@ -216,7 +250,6 @@ export const GET = withAuth<Params>("viewer", async (session, request, context) 
 export const POST = withAuth<Params>("viewer", async (session, request, context) => {
   const { path } = await context.params;
   const [resource, id, action] = path;
-  const body = await readBody(request);
 
   if (resource === "automation" && id && action === "run") {
     if (!hasRole(session, "editor")) return forbidden("editor");
@@ -230,6 +263,7 @@ export const POST = withAuth<Params>("viewer", async (session, request, context)
   if (!RESOURCES.includes(resource as Resource)) return jsonError("Unknown resource", 404);
 
   try {
+    const body = validateBody(resource, await readJsonBody(request));
     switch (resource as Resource) {
       case "sensors":
         return NextResponse.json(await createSensor(body as unknown as SensorInput, session.email), { status: 201 });
@@ -265,7 +299,7 @@ export const POST = withAuth<Params>("viewer", async (session, request, context)
         return jsonError("This resource does not accept POST", 405);
     }
   } catch (error) {
-    return jsonError((error as Error).message || "Create failed", 400);
+    return errorResponse(error, "Create failed");
   }
 });
 
@@ -273,15 +307,20 @@ export const PATCH = withAuth<Params>("viewer", async (session, request, context
   const { path } = await context.params;
   const [resource, id] = path;
   if (!id) return jsonError("Record id is required", 400);
-  const body = await readBody(request);
 
   if (resource === "settings") {
     if (!hasRole(session, "admin")) return forbidden("admin");
-    return NextResponse.json(await updateSettings(body as never, session.email));
+    try {
+      const body = await readJsonBody(request);
+      return NextResponse.json(await updateSettings(body as never, session.email));
+    } catch (error) {
+      return errorResponse(error, "Update failed");
+    }
   }
   if (!hasRole(session, "editor")) return forbidden("editor");
 
   try {
+    const body = validateBody(resource, await readJsonBody(request));
     switch (resource as Resource) {
       case "sensors": {
         const updated = await updateSensor(id, body as unknown as SensorInput, session.email);
@@ -336,7 +375,7 @@ export const PATCH = withAuth<Params>("viewer", async (session, request, context
         return jsonError("This resource does not accept PATCH", 405);
     }
   } catch (error) {
-    return jsonError((error as Error).message || "Update failed", 400);
+    return errorResponse(error, "Update failed");
   }
 });
 

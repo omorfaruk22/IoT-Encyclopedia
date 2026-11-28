@@ -37,14 +37,34 @@ export function withAuth<Ctx>(minimumRole: UserRole, handler: Handler<Ctx>) {
       return await handler(session, request, context);
     } catch (error) {
       if (error instanceof UnauthorizedError) {
-        return NextResponse.json({ error: error.message }, { status: error.status });
+        return jsonError(error.message, error.status);
       }
       console.error("[api] unhandled error", error);
-      return NextResponse.json({ error: "Unexpected server error" }, { status: 500 });
+      return jsonError("Unexpected server error", 500);
     }
   };
 }
 
-export function jsonError(message: string, status = 400, details?: Record<string, string[]>) {
-  return NextResponse.json({ error: message, details }, { status });
+/** Stable, machine-readable codes so clients never have to match English text. */
+const STATUS_CODES: Record<number, string> = {
+  400: "bad_request",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  405: "method_not_allowed",
+  409: "conflict",
+  413: "payload_too_large",
+  422: "validation_failed",
+  429: "rate_limited",
+  500: "server_error",
+  503: "service_unavailable",
+};
+
+export function jsonError(
+  message: string,
+  status = 400,
+  details?: Record<string, string[]>,
+  code?: string,
+) {
+  return NextResponse.json({ error: message, code: code ?? STATUS_CODES[status] ?? "error", details }, { status });
 }
