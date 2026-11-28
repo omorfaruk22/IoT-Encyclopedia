@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { BaseDocument, Collection, DatabaseAdapter, Filter, FindOptions, UpdateResult } from "./types";
 
 /**
@@ -20,9 +21,12 @@ export function isConnectivityError(error: unknown): boolean {
 interface State {
   degraded: boolean;
   reason: string | null;
-  hydrating: boolean;
+  /** Resolves once the bundled seed data has been loaded into the offline store. */
   hydrated: Promise<void> | null;
 }
+
+/** Marks the seeding work itself, so its own writes bypass hydration (no deadlock). */
+const seedingContext = new AsyncLocalStorage<boolean>();
 
 class FallbackCollection<T extends BaseDocument> implements Collection<T> {
   constructor(
@@ -45,7 +49,7 @@ class FallbackCollection<T extends BaseDocument> implements Collection<T> {
         );
       }
     }
-    await this.hydrate();
+    if (!seedingContext.getStore()) await this.hydrate();
     return fn(this.secondary);
   }
 
@@ -55,20 +59,16 @@ class FallbackCollection<T extends BaseDocument> implements Collection<T> {
    * straight to the offline store (the hydrating flag keeps this from recursing).
    */
   private async hydrate(): Promise<void> {
-    if (this.state.hydrating) return; // seeding itself is writing to the offline store
     if (this.state.hydrated) return this.state.hydrated;
-    this.state.hydrating = true;
-    this.state.hydrated = (async () => {
+    this.state.hydrated = seedingContext.run(true, async () => {
       try {
         const { seedDatabase } = await import("@/lib/seed");
         await seedDatabase();
         console.log("[db] offline store hydrated with the bundled seed data (MongoDB unreachable)");
       } catch (error) {
         console.warn("[db] offline store hydration skipped:", (error as Error).message);
-      } finally {
-        this.state.hydrating = false;
       }
-    })();
+    });
     return this.state.hydrated;
   }
 
@@ -106,7 +106,7 @@ class FallbackCollection<T extends BaseDocument> implements Collection<T> {
 
 export class FallbackAdapter implements DatabaseAdapter {
   readonly mode = "mongodb" as const;
-  private readonly state: State = { degraded: false, reason: null, hydrating: false, hydrated: null };
+  private readonly state: State = { degraded: false, reason: null, hydrated: null };
 
   constructor(
     private readonly primary: DatabaseAdapter,
