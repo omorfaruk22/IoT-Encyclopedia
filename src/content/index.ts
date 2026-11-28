@@ -9,6 +9,9 @@ import { MOTION_SOIL_SENSORS } from "./sensors/motion-soil";
 import { HEALTH_LIGHT_SENSORS } from "./sensors/health-light";
 import { WATER_ELECTRICAL_SENSORS } from "./sensors/water-electrical";
 import { INDUSTRIAL_MISC_SENSORS } from "./sensors/industrial-misc";
+import { EXPANSION_ENV_SENSORS } from "./sensors/expansion-environment";
+import { EXPANSION_GAS_SENSORS } from "./sensors/expansion-gas";
+import { EXPANSION_MOTION_SENSORS } from "./sensors/expansion-motion-electrical";
 
 export const SENSOR_SEEDS = [
   ...CLIMATE_SENSORS,
@@ -17,6 +20,9 @@ export const SENSOR_SEEDS = [
   ...HEALTH_LIGHT_SENSORS,
   ...WATER_ELECTRICAL_SENSORS,
   ...INDUSTRIAL_MISC_SENSORS,
+  ...EXPANSION_ENV_SENSORS,
+  ...EXPANSION_GAS_SENSORS,
+  ...EXPANSION_MOTION_SENSORS,
 ];
 
 export {

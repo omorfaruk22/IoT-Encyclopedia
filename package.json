@@ -11,6 +11,7 @@
     "db:indexes": "tsx scripts/create-indexes.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:reset": "tsx scripts/seed.ts --reset",
+    "db:sync-content": "tsx scripts/sync-content.ts",
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "lint": "eslint .",
     "start": "next start -H 0.0.0.0 -p 3000",

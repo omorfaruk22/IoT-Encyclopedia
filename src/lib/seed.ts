@@ -59,6 +59,50 @@ async function upsertBySlug<T extends { slug: string }>(
   }
 }
 
+/**
+ * Inserts catalogue records that exist in the repository but not in the database.
+ *
+ * Deliberately insert-only: an existing slug is never touched, so editor changes
+ * survive a content sync. Enabled with AUTO_SYNC_CONTENT=true, which is how new
+ * seed batches reach an already-populated production database on deploy.
+ */
+export async function syncMissingContent(): Promise<{
+  inserted: Record<string, number>;
+  present: Record<string, number>;
+}> {
+  const inserted: Record<string, number> = {};
+  const present: Record<string, number> = {};
+  const groups: { name: string; label: string; rows: { slug: string }[] }[] = [
+    { name: COLLECTIONS.manufacturers, label: "manufacturers", rows: MANUFACTURER_SEEDS },
+    { name: COLLECTIONS.categories, label: "categories", rows: CATEGORY_SEEDS },
+    { name: COLLECTIONS.sensors, label: "sensors", rows: SENSOR_SEEDS },
+    { name: COLLECTIONS.boards, label: "boards", rows: BOARD_SEEDS },
+    { name: COLLECTIONS.communication, label: "communication", rows: COMMUNICATION_SEEDS },
+    { name: COLLECTIONS.projects, label: "projects", rows: PROJECT_SEEDS },
+    { name: COLLECTIONS.tutorials, label: "tutorials", rows: TUTORIAL_SEEDS },
+    { name: COLLECTIONS.glossary, label: "glossary", rows: GLOSSARY_SEEDS },
+  ];
+
+  for (const group of groups) {
+    const col = db<Record<string, unknown> & { _id: string; slug: string; createdAt: string; updatedAt: string }>(
+      group.name as never,
+    );
+    const existing = await col.findMany({}, { limit: 10_000 });
+    const slugs = new Set(existing.map((row) => row.slug));
+    inserted[group.label] = 0;
+    present[group.label] = slugs.size;
+    for (const row of group.rows) {
+      if (slugs.has(row.slug)) continue;
+      const now = nowIso();
+      await col.insertOne({ ...(row as unknown as Record<string, unknown>), _id: newId(), createdAt: now, updatedAt: now } as never);
+      slugs.add(row.slug);
+      inserted[group.label] += 1;
+    }
+  }
+
+  return { inserted, present };
+}
+
 export async function seedDatabase(options: { reset?: boolean; overwriteSettings?: boolean } = {}): Promise<SeedReport> {
   const adapter = getDb();
   const mode = storageMode();
