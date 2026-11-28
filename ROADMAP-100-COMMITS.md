@@ -1,0 +1,145 @@
+# 100 commits roadmap
+
+A backlog of 100 **real** changes for the IoT Encyclopedia, grouped into weeks.
+Each line is one commit-sized task: something that changes behaviour, adds a
+test, documents a decision, or removes a known wart. Tick a box as it lands.
+
+Rule of thumb: one task = one commit with a message that says *why*.
+
+---
+
+## Week 1 — correctness first (1–15)
+
+- [x] 1. Drop the dead `x-invoke-path` read from the admin layout
+- [x] 2. Fix the sensor crash when a record is saved without a description
+- [x] 3. Report per-collection counts from `/api/health`
+- [x] 4. Add `npm run verify` (typecheck + link check + smoke)
+- [ ] 5. Validate `PATCH /api/admin/:resource` bodies with a shared schema helper
+- [ ] 6. Reject unknown query params on `/api/sensors` instead of silently ignoring them
+- [ ] 7. Cap `pageSize` on every list endpoint and document the limit
+- [ ] 8. Return a machine-readable `code` next to each API error message
+- [ ] 9. Add a 404 JSON handler for unknown `/api/*` paths
+- [ ] 10. Normalise slugs (lowercase, ASCII) on every create/update path
+- [ ] 11. Prevent duplicate slugs across collections with a shared helper
+- [ ] 12. Guard admin deletes with a confirmation token to stop double submits
+- [ ] 13. Trim whitespace from every textual input in the config registry
+- [ ] 14. Fix the `as never` casts in the admin API router with real input types
+- [ ] 15. Add regression tests for the three fixes above
+
+## Week 2 — search & discovery (16–30)
+
+- [ ] 16. Rank search suggestions by popularity, not just prefix match
+- [ ] 17. Support multi-token queries ("temp sensor waterproof")
+- [ ] 18. Add typo tolerance (edit distance ≤ 1) to search suggestions
+- [ ] 19. Index searchable text fields in MongoDB and use `$text`
+- [ ] 20. Add a "sensors compatible with this board" reverse lookup
+- [ ] 21. Show cheapest verified seller on catalogue cards
+- [ ] 22. Add a price-range histogram to the catalogue filter panel
+- [ ] 23. Remember the last filter set in the URL and restore it on back
+- [ ] 24. Add protocol and output-type facets to the catalogue
+- [ ] 25. Add a comparison page that can hold up to 4 sensors
+- [ ] 26. Link alternatives and related sensors with cards
+- [ ] 27. Add an "I own this" bookmark for signed-in visitors
+- [ ] 28. Add structured-data (`Product` + `FAQPage`) JSON-LD to sensor pages
+- [ ] 29. Add breadcrumb JSON-LD to every catalogue page
+- [ ] 30. Emit an OpenGraph image per sensor from its datasheet fields
+
+## Week 3 — editorial workflow (31–45)
+
+- [ ] 31. Add optimistic locking (`version` field) to admin edits
+- [ ] 32. Show "last edited by / at" on every admin record
+- [ ] 33. Add a draft → review → publish state machine with transitions logged
+- [ ] 34. Email the editor when a submission is approved or rejected
+- [ ] 35. Batch-approve submissions from the review queue
+- [ ] 36. Add a diff view between the current and submitted version
+- [ ] 37. Add scheduled publishing (`publishAt`)
+- [ ] 38. Add an editorial checklist that blocks publish without a source
+- [ ] 39. Add bulk price update from a CSV upload
+- [ ] 40. Record price history automatically when an admin edits a price
+- [ ] 41. Add a "prices older than 90 days" report
+- [ ] 42. Add per-user API tokens for the admin API
+- [ ] 43. Add an audit trail entry for every failed authorisation
+- [ ] 44. Add soft delete with a 30-day restore window
+- [ ] 45. Add a media usage report (which records reference which image)
+
+## Week 4 — performance & reliability (46–60)
+
+- [ ] 46. Cache the catalogue facets for 60 s and revalidate on write
+- [ ] 47. Add `Cache-Control` headers to public API responses
+- [ ] 48. Replace the N+1 category lookup on `/sensors` with one aggregation
+- [ ] 49. Add a MongoDB connection pool size cap suitable for serverless
+- [ ] 50. Warm the Mongo connection on cold start without blocking the render
+- [ ] 51. Add a retry with jitter around the first Mongo ping
+- [ ] 52. Batch the seed writes instead of one round-trip per document
+- [ ] 53. Add a `/api/health?deep=1` probe that also reads one document per collection
+- [ ] 54. Add request timing to the activity log for admin writes
+- [ ] 55. Reduce the offline hydration work to the collections a page needs
+- [ ] 56. Add an ETag to catalogue pages
+- [ ] 57. Stream long admin lists instead of rendering everything at once
+- [ ] 58. Add `loading.tsx` skeletons for the heaviest public pages
+- [ ] 59. Prefetch detail pages on card hover
+- [ ] 60. Measure and record Lighthouse budgets in CI
+
+## Week 5 — accessibility & UX (61–75)
+
+- [ ] 61. Audit colour contrast and fix every AA failure
+- [ ] 62. Make the filter panel fully keyboard operable
+- [ ] 63. Announce filter result counts through an ARIA live region
+- [ ] 64. Add visible focus styles on every interactive element
+- [ ] 65. Add `prefers-reduced-motion` handling to the carousels
+- [ ] 66. Give every image a meaningful alt text fallback from the record
+- [ ] 67. Add a skip-to-content link
+- [ ] 68. Label the sort and currency toggles properly for screen readers
+- [ ] 69. Add an empty state that suggests a related category
+- [ ] 70. Add offline-friendly error boundaries with a retry action
+- [ ] 71. Persist the currency choice in localStorage
+- [ ] 72. Add a print stylesheet for sensor datasheets
+- [ ] 73. Add a dark-mode contrast pass on the admin console
+- [ ] 74. Add a keyboard shortcut palette (⌘K) for admin search
+- [ ] 75. Localise number and date formatting for BDT/USD
+
+## Week 6 — data quality & content (76–85)
+
+- [ ] 76. Add a datasheet URL required-field rule per sensor
+- [ ] 77. Flag sensors whose specs contradict the datasheet range
+- [ ] 78. Add a price freshness badge ("estimated · 12 days old")
+- [ ] 79. Cross-check manufacturer slugs against the manufacturer list on save
+- [ ] 80. Add a sitemap entry per glossary term
+- [ ] 81. Add internal "see also" links between glossary terms
+- [ ] 82. Add a changelog page fed by the activity log
+- [ ] 83. Add a glossary API with ETag support
+- [ ] 84. Add a redirect map for renamed slugs
+- [ ] 85. Add an import path for a second seed bundle (more sensors)
+
+## Week 7 — operations & security (86–95)
+
+- [ ] 86. Rotate `AUTH_SECRET` without logging out everyone (key-id cookie)
+- [ ] 87. Add per-IP rate limiting to login and contact endpoints
+- [ ] 88. Add a CSRF token to admin form posts
+- [ ] 89. Add `Strict-Transport-Security` and a CSP report-only header
+- [ ] 90. Add a dependency audit job to CI
+- [ ] 91. Add a nightly backup export of the catalogue to JSON
+- [ ] 92. Add a restore script that replays a backup
+- [ ] 93. Alert on `/api/health` failures via a scheduled check
+- [ ] 94. Document the incident runbook (DB down, secret leak, bad deploy)
+- [ ] 95. Add a "degraded mode" banner test to the smoke suite
+
+## Week 8 — polish & docs (96–100)
+
+- [ ] 96. Add an about/privacy page for the newsletter and contact forms
+- [ ] 97. Add a `CONTRIBUTING.md` with the seed + verify workflow
+- [ ] 98. Add screenshots and a feature list to the README
+- [ ] 99. Add architecture notes (adapters, fallback, caching)
+- [ ] 100. Add a release checklist and tag `v1.0.0`
+
+---
+
+### How to work through it
+
+1. Pick the next unticked item at the top.
+2. Make the change, run `npm run verify`.
+3. One commit, message says why. Tick the box in the same commit.
+4. Push to `main` — Vercel deploys automatically.
+
+No backdating, no empty commits: each line above is a change a reader of the diff
+can see and judge.
