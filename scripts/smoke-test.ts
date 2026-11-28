@@ -94,6 +94,27 @@ async function main() {
     record(status === 200, `GET ${route}`, `status ${status}`);
   }
 
+  console.log("\nLocalisation");
+  const bangla = await get("/", "locale=bn");
+  record(
+    bangla.status === 200 && bangla.body.includes("সেন্সর দেখুন"),
+    "renders Bangla interface with locale=bn",
+    `status ${bangla.status}`,
+  );
+  record(bangla.body.includes('<html lang="bn"'), "sets html lang=bn");
+  const english = await get("/", "locale=en");
+  record(
+    english.status === 200 && english.body.includes("Explore Sensors") && english.body.includes('<html lang="en"'),
+    "renders English interface with locale=en",
+    `status ${english.status}`,
+  );
+  const banglaCatalogue = await get("/sensors", "locale=bn");
+  record(
+    banglaCatalogue.status === 200 && banglaCatalogue.body.includes("IoT সেন্সর লাইব্রেরি"),
+    "translates the catalogue heading",
+    `status ${banglaCatalogue.status}`,
+  );
+
   console.log("\nPublic APIs");
   const health = await get("/api/health");
   record(health.status === 200, "GET /api/health", `status ${health.status}`);
