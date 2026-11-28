@@ -3,7 +3,8 @@
 An independent, source-backed reference for IoT sensors, development boards, communication modules,
 projects and tutorials — built with Next.js 16, React 19, Tailwind CSS v4, TypeScript and MongoDB.
 
-Every part has one canonical record. Listings, detail pages, comparisons, price tables, the sitemap and
+The catalogue currently holds **87 sensors** across 14 sensing families, alongside 12 boards and 14
+communication modules. Every part has one canonical record. Listings, detail pages, comparisons, price tables, the sitemap and
 the admin screens are all generated from that record, so nothing drifts out of sync.
 
 ---
@@ -234,6 +235,10 @@ logs an activity entry with actor and entity.
    `pending`; an editor approves or rejects it.
 4. **Safety content is explicit.** MQ-series sensors are documented as *not* life-safety detectors,
    and mains-voltage topics carry warnings.
+5. **Batch-2 additions follow the same bar.** The 30 newest records (added 2026-11-28) were transcribed
+   from the manufacturer datasheets by hand, marked `estimated`, given a provenance note and left
+   without a photo rather than borrowing one. Composite sensors such as the MAX6675, ACS758,
+   SCT-013-000, ZMPT101B and the Gravity pH probe carry an explicit `safetyNotice`.
 
 ---
 
