@@ -20,7 +20,7 @@ import { CategoryCard, ProjectCard, SensorCard, SensorThumb, type SensorCardData
 import { CurrencyToggle } from "@/components/site/currency";
 import { getCategorySensorCounts, getFeaturedSensors, getNewestSensors, getTrendingSensors, listSensors } from "@/lib/data/sensors";
 import { listBoards, listCategories, listCommunicationDevices } from "@/lib/data/catalog";
-import { listProjects, listTutorials } from "@/lib/data/content";
+import { countTutorials, listProjects, listTutorials } from "@/lib/data/content";
 import { getSettings } from "@/lib/data/admin";
 import { getI18n } from "@/lib/i18n/server";
 import type { Sensor } from "@/lib/types";
@@ -44,7 +44,7 @@ function toCard(sensor: Sensor, categoryName: string): SensorCardData {
 }
 
 export default async function HomePage() {
-  const [{ t }, settings, categories, counts, popular, newest, trending, boards, modules, projects, tutorials] =
+  const [{ t }, settings, categories, counts, popular, newest, trending, boards, modules, projects, tutorials, tutorialCount] =
     await Promise.all([
       getI18n(),
       getSettings(),
@@ -57,6 +57,7 @@ export default async function HomePage() {
       listCommunicationDevices(),
       listProjects({ limit: 4 }),
       listTutorials({ limit: 3 }),
+      countTutorials(),
     ]);
 
   const categoryNames = new Map(categories.map((category) => [category.slug, category.name]));
@@ -122,7 +123,7 @@ export default async function HomePage() {
                 { label: t("home.statSensors"), value: totalSensors, icon: Gauge },
                 { label: t("home.statCategories"), value: categories.length, icon: Layers },
                 { label: t("home.statBoards"), value: boards.length, icon: CircuitBoard },
-                { label: t("home.statTutorials"), value: tutorials.length, icon: BookOpen },
+                { label: t("home.statTutorials"), value: tutorialCount, icon: BookOpen },
               ].map((stat) => (
                 <div key={stat.label} className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/70 px-3 py-2.5 backdrop-blur">
                   <dt className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wide ink-muted">
