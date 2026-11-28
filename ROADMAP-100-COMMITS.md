@@ -15,8 +15,8 @@ Rule of thumb: one task = one commit with a message that says *why*.
 - [x] 3. Report per-collection counts from `/api/health`
 - [x] 4. Add `npm run verify` (typecheck + link check + smoke)
 - [x] 5. Validate `PATCH /api/admin/:resource` bodies with a shared schema helper
-- [ ] 6. Reject unknown query params on `/api/sensors` instead of silently ignoring them
-- [ ] 7. Cap `pageSize` on every list endpoint and document the limit
+- [x] 6. Reject unknown query params on `/api/sensors` instead of silently ignoring them
+- [x] 7. Cap `pageSize` on every list endpoint and document the limit
 - [ ] 8. Return a machine-readable `code` next to each API error message
 - [ ] 9. Add a 404 JSON handler for unknown `/api/*` paths
 - [ ] 10. Normalise slugs (lowercase, ASCII) on every create/update path
