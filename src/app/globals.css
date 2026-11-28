@@ -6,14 +6,79 @@ html {
   text-size-adjust: 100%;
 }
 
-/* Guard against a stray wide child turning the whole page into a scroll area. */
+/**
+ * Mobile overflow rules.
+ *
+ * The previous fix only hid horizontal overflow on <body>, which turned "content
+ * pokes out" into "content is cut off". These rules address the causes instead:
+ *  - grid/flex items refuse to shrink below their content width by default, so one
+ *    long spec value or model number stretched the whole column;
+ *  - unbroken tokens (datasheet URLs, "±(50 ppm + 5 % of reading)", pin names)
+ *    had no wrap opportunity;
+ *  - tables and images wider than the viewport were clipped by their card.
+ */
 body {
   overflow-x: hidden;
+}
+
+/* Wide media, code and tables must scroll inside their own box, never push the page. */
+img,
+svg,
+video,
+canvas,
+pre,
+table {
+  max-width: 100%;
+}
+
+pre {
+  overflow-x: auto;
+}
+
+/* Tables never exceed their container: cells wrap, and wrappers scroll if needed.
+   (Deliberately not display:block — that breaks header/body column alignment.) */
+table {
+  table-layout: auto;
+}
+
+.prose-iot {
+  overflow-wrap: anywhere;
 }
 
 /* Bangla needs a font with proper conjunct shaping before the Latin stack. */
 html[lang="bn"] body {
   font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Long tokens wrap instead of forcing a wider layout. */
+@media (max-width: 767px) {
+  .grid > *,
+  .flex > * {
+    min-width: 0;
+  }
+
+  p,
+  li,
+  dd,
+  dt,
+  td,
+  th,
+  h1,
+  h2,
+  h3,
+  h4,
+  a,
+  span,
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  /* Tables inside a card get a little more room by trimming cell padding. */
+  table th,
+  table td {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
 }
 
 /* iOS Safari zooms the page when a focused field is smaller than 16px. */
