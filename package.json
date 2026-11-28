@@ -2,7 +2,7 @@
   "name": "iot-encyclopedia",
   "version": "1.0.0",
   "private": true,
-  "description": "Global IoT Sensors & Devices Encyclopedia — full-stack Next.js + MongoDB knowledge platform",
+  "description": "Global IoT Sensors & Devices Encyclopedia \u2014 full-stack Next.js + MongoDB knowledge platform",
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
@@ -13,7 +13,8 @@
     "db:seed:reset": "tsx scripts/seed.ts --reset",
     "db:indexes": "tsx scripts/create-indexes.ts",
     "admin:create": "tsx scripts/create-admin.ts",
-    "test:smoke": "tsx scripts/smoke-test.ts"
+    "test:smoke": "tsx scripts/smoke-test.ts",
+    "db:check": "tsx scripts/check-mongo.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

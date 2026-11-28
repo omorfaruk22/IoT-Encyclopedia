@@ -8,6 +8,8 @@
  * Env: BASE_URL (default http://localhost:3000),
  *      SMOKE_EMAIL / SMOKE_PASSWORD (defaults to the seeded admin account).
  */
+import "./env";
+
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const EMAIL = process.env.SMOKE_EMAIL ?? process.env.ADMIN_EMAIL ?? "admin@iotencyclopedia.dev";
 const PASSWORD = process.env.SMOKE_PASSWORD ?? process.env.ADMIN_PASSWORD ?? "Admin1234!";

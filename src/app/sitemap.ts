@@ -3,6 +3,10 @@ import { listCategories, listManufacturers, listBoards, listCommunicationDevices
 import { listSensors } from "@/lib/data/sensors";
 import { listProjects, listTutorials, listGlossary } from "@/lib/data/content";
 
+export const dynamic = "force-dynamic";
+
+export const revalidate = 0;
+
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

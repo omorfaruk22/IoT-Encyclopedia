@@ -1,6 +1,7 @@
 import { getSettings } from "@/lib/data/admin";
 import { listBoards, listCategories } from "@/lib/data/catalog";
 import { getSession } from "@/lib/auth/session";
+import { ensureSeeded } from "@/lib/bootstrap";
 import { Header } from "@/components/site/header";
 import { Footer } from "@/components/site/footer";
 import { CurrencyProvider } from "@/components/site/currency";
@@ -9,6 +10,7 @@ import { CompareProvider, CompareDock } from "@/components/site/compare";
 export const dynamic = "force-dynamic";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  await ensureSeeded();
   const [settings, categories, boards, session] = await Promise.all([
     getSettings(),
     listCategories().catch(() => []),
