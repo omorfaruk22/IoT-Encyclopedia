@@ -1,0 +1,55 @@
+import { countSensors } from "./data/sensors";
+import { seedDatabase } from "./seed";
+
+/**
+ * Optional first-run seeding for fresh MongoDB deployments.
+ *
+ * When `AUTO_SEED_EMPTY=true` and the sensors collection is empty, the seed
+ * bundle is imported once per server instance. Every write is an upsert by
+ * slug, so concurrent cold starts are safe (the worst case is duplicate work,
+ * not duplicate records).
+ *
+ * Errors are swallowed: a database that is unreachable or not yet allow-listed
+ * should surface as empty pages plus a health warning, not as a crash loop.
+ */
+const globalKey = Symbol.for("iot-encyclopedia.seed-state");
+
+type GlobalWithSeed = typeof globalThis & {
+  [globalKey]?: { promise: Promise<void> | null; done: boolean };
+};
+
+function state() {
+  const g = globalThis as GlobalWithSeed;
+  g[globalKey] ??= { promise: null, done: false };
+  return g[globalKey]!;
+}
+
+export function autoSeedEnabled(): boolean {
+  return process.env.AUTO_SEED_EMPTY === "true";
+}
+
+export async function ensureSeeded(): Promise<void> {
+  if (!autoSeedEnabled()) return;
+  const s = state();
+  if (s.done) return;
+  if (s.promise) return s.promise;
+
+  s.promise = (async () => {
+    try {
+      const existing = await countSensors(true);
+      if (existing > 0) {
+        s.done = true;
+        return;
+      }
+      console.log("[bootstrap] sensors collection is empty — seeding the encyclopedia");
+      await seedDatabase();
+      console.log("[bootstrap] seed complete");
+      s.done = true;
+    } catch (error) {
+      console.error("[bootstrap] auto-seed skipped:", (error as Error).message);
+      s.promise = null;
+    }
+  })();
+
+  return s.promise;
+}

@@ -1,1 +1,189 @@
-# IoT-Encyclopedia
+# IoT Encyclopedia
+
+An independent, source-backed reference for IoT sensors, development boards, communication modules,
+projects and tutorials — built with Next.js 16, React 19, Tailwind CSS v4, TypeScript and MongoDB.
+
+Every part has one canonical record. Listings, detail pages, comparisons, price tables, the sitemap and
+the admin screens are all generated from that record, so nothing drifts out of sync.
+
+---
+
+## What's inside
+
+**Public site**
+
+| Route | What it does |
+| --- | --- |
+| `/` | Home: hero, sensing families, popular sensors, projects, boards, trending, tutorials |
+| `/sensors` | Full library with facets (category, manufacturer, protocol, output, voltage, price, verification), sorting and pagination |
+| `/sensors/[slug]` | Specs, pinout, wiring, code examples, calibration, failure modes, alternatives, FAQs, sources, price sidebar |
+| `/categories`, `/categories/[slug]` | Sensing families and the sensors inside each |
+| `/boards`, `/boards/[slug]` | Pinouts, GPIO limits, voltage, compatibility |
+| `/communication`, `/communication/[slug]` | Wi-Fi, BLE, LoRa, cellular, RFID, wired buses |
+| `/projects`, `/projects/[slug]` | Build guides with bill of materials, steps and firmware |
+| `/tutorials`, `/tutorials/[slug]` | Datasheets, buses, calibration, battery budgeting, deployment |
+| `/glossary` | Alphabetical, searchable definitions |
+| `/manufacturers` | Who actually makes each part |
+| `/prices` | BDT/USD reference table with verification badges and capture dates |
+| `/compare` | Side-by-side comparison of up to 4 sensors (selection stored in the browser) |
+| `/search` | Cross-content search (sensors, projects, tutorials, glossary) |
+| `/about`, `/contact` | Editorial principles, safety notes, contact form |
+
+Search is also available everywhere via **⌘K / Ctrl-K**.
+
+**Admin console (`/admin`)**
+
+Dashboard, sensors, categories, manufacturers, boards, communication modules, projects, tutorials,
+glossary, users, submissions inbox, automation sources + runs, price history, media library, contact
+messages/newsletter, activity log and site settings. Content is managed through a shared table +
+drawer editor; nested data (specs, images, FAQs, pricing) is edited as JSON.
+
+**APIs**
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Database ping, storage mode, latency |
+| `GET /api/sensors` | Filtered sensor list (same query grammar as `/sensors`) |
+| `GET /api/search/suggest?q=` | Debounced autocomplete for the ⌘K dialog |
+| `GET /api/compare?slugs=` | Comparison payload for up to four sensors |
+| `POST /api/newsletter` | Email subscription (rate-limited, honeypot) |
+| `POST /api/contact` | Contact message (rate-limited, validated) |
+| `POST /api/collect` | Public part/price submission → review queue |
+| `GET/POST /api/cron/collect` | Scheduled collection; requires `Authorization: Bearer $CRON_SECRET` |
+| `/api/admin/*` | Authenticated CRUD for every collection (`withAuth`, role-aware) |
+| `POST /api/auth/login`, `/api/auth/logout` | JWT session in an httpOnly cookie |
+
+---
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env.local      # then edit values
+npm run db:seed                 # seeds sensors, categories, boards, projects, admin user…
+npm run dev                     # http://localhost:3000
+```
+
+Without `MONGODB_URI` the app runs against a local JSON datastore (`src/lib/db/data/`, gitignored)
+that speaks the same MongoDB query language via `mingo`. That is how the project runs in a sandbox
+with no database server; production is expected to use MongoDB Atlas.
+
+Seeded admin account (development default):
+
+```
+admin@iotencyclopedia.dev / Admin1234!
+```
+
+Override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before seeding, and change the password after first
+login. `npm run admin:create` creates another account.
+
+### Scripts
+
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Dev server bound to `0.0.0.0:3000` |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run db:seed` | Idempotent seed (upsert by slug) |
+| `npm run db:seed:reset` | Clears seeded collections, then seeds |
+| `npm run db:indexes` | Creates MongoDB indexes |
+| `npm run admin:create` | Interactive admin bootstrap |
+| `npm run test:smoke` | End-to-end HTTP smoke test (server must be running) |
+
+---
+
+## Environment variables
+
+See `.env.example`. The essentials:
+
+- `MONGODB_URI`, `MONGODB_DB` — Atlas connection (omit for file mode)
+- `AUTH_SECRET` — 32+ chars; **required** in production (`openssl rand -base64 48`)
+- `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS`
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` — used by the seed
+- `NEXT_PUBLIC_SITE_URL` — canonical URLs, sitemap, Open Graph
+- `CRON_SECRET` — bearer token for `/api/cron/collect`
+- `AUTO_SEED_EMPTY` — seed the database on first request when it is empty
+- `DB_FALLBACK_TO_FILE` — serve the offline datastore (with a visible warning) if MongoDB is temporarily unreachable; leave unset for strict production behaviour.
+  The first degraded request per server instance hydrates that offline store from the bundled seed data, so pages show real demo entries (39 sensors, 14 categories, 12 boards…) instead of empty lists. Writes made while degraded live only in `/tmp` and are discarded with the instance — the amber site banner says so explicitly.
+
+Secrets for automation sources are referenced *by environment variable name* (`credentialEnvVar`);
+the secret itself is never written to the database.
+
+---
+
+## Data model & storage
+
+Collections: `users`, `sensors`, `categories`, `manufacturers`, `boards`, `communication_devices`,
+`projects`, `tutorials`, `glossary`, `price_history`, `media`, `settings`, `submissions`,
+`collection_runs`, `automation_sources`, `contact_messages`, `newsletter_subscribers`,
+`activity_log` (plus `bookmarks`/`reviews` reserved).
+
+Two adapters implement the same `Collection<T>` interface:
+
+- `MongoAdapter` — official driver, string `_id`s, indexes from `INDEX_DEFINITIONS`
+- `FileAdapter` — JSON files under `src/lib/db/data/`, `mingo` for query semantics
+
+Repositories (`src/lib/data/*`) only talk to that interface, so both behave identically. Every write
+logs an activity entry with actor and entity.
+
+---
+
+## Editorial rules
+
+1. **Prices are estimates unless proven otherwise.** Snapshots carry a `verification` level
+   (`verified` / `estimated` / `unverified`), a source label and a capture date — shown next to every
+   figure. The seeded baseline is dated **2025-11-15** and marked `estimated`.
+2. **No substituted photography.** If there is no usable photo of the exact part, the UI renders a
+   labelled placeholder rather than an unrelated image. Real photos carry credit and licence in the
+   gallery caption; sources are listed in `src/content/media.ts`.
+3. **Collected data is never auto-published.** Automation writes to `submissions` with status
+   `pending`; an editor approves or rejects it.
+4. **Safety content is explicit.** MQ-series sensors are documented as *not* life-safety detectors,
+   and mains-voltage topics carry warnings.
+
+---
+
+## Automation
+
+1. Create a source in **/admin/automation**: endpoint, `itemsPath` (e.g. `data.items`), field map
+   (`{ "name": "title", "model": "sku", "price": "price" }`), schedule and optional credential env
+   var.
+2. Trigger a run manually from the same screen, or schedule it:
+
+```bash
+curl -X POST https://your-site/api/cron/collect \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+3. Review the queue at **/admin/submissions** → approve/reject.
+
+`vercel.json` already registers a daily cron for `/api/cron/collect`. Vercel sends
+`Authorization: Bearer $CRON_SECRET` automatically when an environment variable with that name exists,
+so no extra configuration is needed after setting the secret.
+
+### First-run seeding on a fresh database
+
+Set `AUTO_SEED_EMPTY=true` and the first page request on an empty `sensors` collection imports the full
+seed bundle (sensors, categories, boards, modules, projects, tutorials, glossary, settings, admin user).
+Writes are upserts by slug, so repeated cold starts are safe. Use `npm run db:seed` for an explicit run.
+
+---
+
+## Deployment checklist
+
+- [ ] MongoDB Atlas cluster + `MONGODB_URI`, run `npm run db:indexes`
+- [ ] `AUTH_SECRET` set (≥32 chars) and a strong admin password
+- [ ] `NEXT_PUBLIC_SITE_URL` set to the production origin
+- [ ] `CRON_SECRET` set and the platform cron configured
+- [ ] `npm run db:seed` once against production, then review prices (they ship as estimates)
+- [ ] `npm run test:smoke` against the deployment (`BASE_URL=https://your-site npm run test:smoke`)
+
+---
+
+## Notes for local/offline environments
+
+- `next/font` may log a warning that Inter could not be downloaded; the UI falls back to system
+  sans-serif. This only happens without internet access.
+- The preview sandbox has no external network, so all imagery is served from `public/images/*`
+  or rendered inline as SVG.
+- Sensitive images are never generated: placeholders are intentionally schematic.
