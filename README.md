@@ -154,8 +154,15 @@ curl -X POST https://your-site/api/cron/collect \
 
 3. Review the queue at **/admin/submissions** → approve/reject.
 
-On Vercel, add a `vercel.json` cron entry pointing at `/api/cron/collect` (max duration is set to 60 s
-on the route).
+`vercel.json` already registers a daily cron for `/api/cron/collect`. Vercel sends
+`Authorization: Bearer $CRON_SECRET` automatically when an environment variable with that name exists,
+so no extra configuration is needed after setting the secret.
+
+### First-run seeding on a fresh database
+
+Set `AUTO_SEED_EMPTY=true` and the first page request on an empty `sensors` collection imports the full
+seed bundle (sensors, categories, boards, modules, projects, tutorials, glossary, settings, admin user).
+Writes are upserts by slug, so repeated cold starts are safe. Use `npm run db:seed` for an explicit run.
 
 ---
 
