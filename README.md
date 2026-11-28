@@ -101,6 +101,8 @@ See `.env.example`. The essentials:
 - `SESSION_COOKIE_NAME`, `SESSION_TTL_HOURS`
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` — used by the seed
 - `NEXT_PUBLIC_SITE_URL` — canonical URLs, sitemap, Open Graph
+See **[ENVIRONMENT.md](./ENVIRONMENT.md)** for the full list of variables, examples and how to generate secrets.
+
 - `CRON_SECRET` — bearer token for `/api/cron/collect`
 - `AUTO_SEED_EMPTY` — seed the database on first request when it is empty
 - `DB_FALLBACK_TO_FILE` — serve the offline datastore (with a visible warning) if MongoDB is temporarily unreachable; leave unset for strict production behaviour.
