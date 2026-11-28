@@ -109,6 +109,10 @@ export async function listTutorials(options: { includeDraft?: boolean; level?: s
   return tutorials().findMany(filter, { sort: { featured: -1, popularity: -1, createdAt: -1 }, limit: options.limit });
 }
 
+export async function countTutorials(includeDraft = false): Promise<number> {
+  return tutorials().count(includeDraft ? {} : { status: "published" });
+}
+
 export async function getTutorialBySlug(slug: string): Promise<Tutorial | null> {
   return tutorials().findOne({ slug });
 }
