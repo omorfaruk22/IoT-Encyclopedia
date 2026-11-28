@@ -103,7 +103,8 @@ See `.env.example`. The essentials:
 - `NEXT_PUBLIC_SITE_URL` — canonical URLs, sitemap, Open Graph
 - `CRON_SECRET` — bearer token for `/api/cron/collect`
 - `AUTO_SEED_EMPTY` — seed the database on first request when it is empty
-- `DB_FALLBACK_TO_FILE` — serve the offline datastore (with a visible warning) if MongoDB is temporarily unreachable; leave unset for strict production behaviour
+- `DB_FALLBACK_TO_FILE` — serve the offline datastore (with a visible warning) if MongoDB is temporarily unreachable; leave unset for strict production behaviour.
+  The first degraded request per server instance hydrates that offline store from the bundled seed data, so pages show real demo entries (39 sensors, 14 categories, 12 boards…) instead of empty lists. Writes made while degraded live only in `/tmp` and are discarded with the instance — the amber site banner says so explicitly.
 
 Secrets for automation sources are referenced *by environment variable name* (`credentialEnvVar`);
 the secret itself is never written to the database.
