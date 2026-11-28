@@ -134,6 +134,15 @@ Rule of thumb: one task = one commit with a message that says *why*.
 
 ---
 
+## Language switch (done 2026-11-28)
+
+- [x] Locale cookie + two typed dictionaries + one-click EN/বাংলা switcher
+- [x] Header, footer, home, catalogue, filters, cards, pagination, compare dock, notices translated
+- [x] Bengali font stack and `lang="bn"` on the document
+- [x] Smoke coverage for both locales
+- [ ] Content (sensor names/descriptions) in Bangla — needs `bn` fields per record
+- [ ] Bangla translations for `/about`, `/projects`, `/tutorials` long-form pages
+
 ## Responsive pass (done 2026-11-28)
 
 - [x] Tables scroll horizontally instead of clipping on phones
