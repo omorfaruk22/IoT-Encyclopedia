@@ -78,6 +78,8 @@ const ADMIN_ROUTES = [
   "/admin/users",
   "/admin/submissions",
   "/admin/automation",
+  "/admin/api-providers",
+  "/admin/api-import",
   "/admin/price-history",
   "/admin/media",
   "/admin/messages",
@@ -188,6 +190,68 @@ async function main() {
     const { status } = await get(route, cookie);
     record(status === 200, `GET ${route}`, `status ${status}`);
   }
+
+  console.log("\nProvider collection");
+
+  const providerList = await fetch(`${BASE}/api/admin/providers`, { headers: { cookie } });
+  const providerBody = (await providerList.json().catch(() => ({}))) as {
+    providers?: { providerId: string; status: string; configured: boolean }[];
+    error?: string;
+  };
+  record(providerList.status === 200 && Array.isArray(providerBody.providers), "lists API providers", providerBody.error ?? `status ${providerList.status}`);
+  record(
+    Boolean(providerBody.providers?.find((provider) => provider.providerId === "bundled" && provider.configured)),
+    "bundled provider is configured",
+  );
+  record(
+    Boolean(providerBody.providers?.some((provider) => provider.providerId === "digikey" && !provider.configured)),
+    "unconnected provider reports itself as not connected",
+  );
+
+  const anonymousProviders = await fetch(`${BASE}/api/admin/providers`);
+  record(anonymousProviders.status === 401, "provider API rejects anonymous reads", `status ${anonymousProviders.status}`);
+
+  const providerTest = await fetch(`${BASE}/api/admin/providers`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", cookie },
+    body: JSON.stringify({ providerId: "bundled" }),
+  });
+  record(providerTest.status === 200, "tests the bundled provider connection", `status ${providerTest.status}`);
+
+  const badProviderPatch = await fetch(`${BASE}/api/admin/providers`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", cookie },
+    body: JSON.stringify({ providerId: "bundled", priority: "high" }),
+  });
+  record(badProviderPatch.status === 422, "rejects a malformed provider setting", `status ${badProviderPatch.status}`);
+
+  const dryImport = await fetch(`${BASE}/api/admin/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", cookie },
+    body: JSON.stringify({ query: "bme280", limit: 3, dryRun: true }),
+  });
+  const dryBody = (await dryImport.json().catch(() => ({}))) as {
+    items?: { status: string }[];
+    counts?: { total: number; duplicate: number };
+    error?: string;
+  };
+  record(dryImport.status === 201 && (dryBody.items?.length ?? 0) > 0, "previews an import without writing", dryBody.error ?? `status ${dryImport.status}`);
+  record(
+    Boolean(dryBody.items?.every((item) => ["imported", "duplicate", "blocked", "failed"].includes(item.status))),
+    "every previewed item has a classified status",
+  );
+  record((dryBody.counts?.duplicate ?? 0) > 0, "detects that the previewed part is already catalogued");
+
+  const jobsList = await fetch(`${BASE}/api/admin/import?limit=5`, { headers: { cookie } });
+  const jobsBody = (await jobsList.json().catch(() => ({}))) as { jobs?: unknown[]; error?: string };
+  record(jobsList.status === 200 && Array.isArray(jobsBody.jobs), "lists import jobs", jobsBody.error ?? `status ${jobsList.status}`);
+
+  const anonymousImport = await fetch(`${BASE}/api/admin/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query: "bme280", dryRun: true }),
+  });
+  record(anonymousImport.status === 401, "import API rejects anonymous writes", `status ${anonymousImport.status}`);
 
   console.log("\nAdmin CRUD round-trip");
   const created = await fetch(`${BASE}/api/admin/glossary`, {

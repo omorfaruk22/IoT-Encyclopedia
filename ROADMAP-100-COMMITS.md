@@ -134,6 +134,23 @@ Rule of thumb: one task = one commit with a message that says *why*.
 
 ---
 
+## Multi-provider collection (done 2026-11-28)
+
+- [x] Project audit against the "500 devices / multi-API" brief (`docs/AUDIT-2026-11-28.md`)
+- [x] Provider contract + HTTP layer (timeout, retries, per-provider token bucket, secret redaction)
+- [x] Adapters: bundled catalogue, DigiKey, Mouser, Nexar/Octopart, licensed JSON feed
+- [x] Declared-but-unimplemented providers (SparkFun, Adafruit) with the reason exposed in the UI
+- [x] Normalise + merge engine with authority ordering, provenance per field and conflict reporting
+- [x] Multi-provider parallel search with per-provider status (`ok | empty | skipped | error`)
+- [x] `api_providers` + `import_jobs` collections, indexes, defaults
+- [x] Admin API: list/update/test providers, multi-provider search, dry-run and real import
+- [x] Admin UI: `/admin/api-providers`, `/admin/api-import` (preview, per-item classification, job log)
+- [x] 34 provider unit tests + 12 new smoke assertions (73 total)
+- [ ] Review→draft conversion (approve a submission straight into a draft sensor)
+- [ ] Image verification queue UI (candidate list per device, accept/reject, licence capture)
+- [ ] Scheduled imports (cron → queued batch with resumable cursor)
+- [ ] Catalogue expansion (500+ devices) — to be filled by real imports + hand-verified additions
+
 ## Language switch (done 2026-11-28)
 
 - [x] Locale cookie + two typed dictionaries + one-click EN/বাংলা switcher

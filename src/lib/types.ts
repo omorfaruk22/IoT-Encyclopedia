@@ -402,6 +402,61 @@ export interface CollectionSubmission extends BaseDocument {
   createdEntityId?: string;
 }
 
+/** Per-provider settings an admin controls. Credentials never live here. */
+export interface ApiProviderConfig extends BaseDocument {
+  providerId: string;
+  enabled: boolean;
+  /** Lower runs first when the search manager orders providers. */
+  priority: number;
+  rateLimitPerMinute: number;
+  timeoutMs: number;
+  retries: number;
+  notes?: string;
+  /** Result of the last connection test, shown in the admin table. */
+  lastTest?: {
+    state: "connected" | "error";
+    message: string;
+    checkedAt: string;
+    latencyMs?: number;
+  };
+  lastSuccessAt?: string;
+  lastErrorAt?: string;
+  totalSearches: number;
+  totalErrors: number;
+}
+
+export type ImportItemStatus = "imported" | "duplicate" | "blocked" | "failed";
+
+export interface ImportJobItem {
+  key: string;
+  model: string;
+  manufacturer: string;
+  name: string;
+  status: ImportItemStatus;
+  reason?: string;
+  submissionId?: string;
+  providers: string[];
+  imageUrl?: string;
+}
+
+export type ImportJobStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
+
+export interface ImportJob extends BaseDocument {
+  query: string;
+  providers: string[];
+  status: ImportJobStatus;
+  total: number;
+  imported: number;
+  duplicate: number;
+  blocked: number;
+  failed: number;
+  createdBy: string;
+  startedAt?: string;
+  finishedAt?: string;
+  error?: string;
+  items: ImportJobItem[];
+}
+
 export interface AutomationSource extends BaseDocument {
   name: string;
   slug: string;

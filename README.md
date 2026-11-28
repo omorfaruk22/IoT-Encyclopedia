@@ -92,6 +92,54 @@ login. `npm run admin:create` creates another account.
 
 ---
 
+## Multi-provider product collection
+
+Distributor data comes in through provider adapters, not one hard-coded feed.
+
+```
+/admin/api-providers  configure, test, prioritise
+        │
+        ▼
+provider adapters  →  normalise  →  merge + conflict detection
+        │                                   │
+  bundled (always)                          ▼
+  DigiKey (OAuth2)                    dedupe against catalogue
+  Mouser (API key)                          │
+  Nexar / Octopart (OAuth2)                 ▼
+  licensed feed (URL + token)        review queue (pending submissions)
+```
+
+- **Adapters:** `src/lib/providers/adapters/*` — one file per provider, all returning the
+  same `NormalizedOffer`. Credentials are read from the environment; nothing secret is
+  stored in MongoDB or returned by an API.
+- **Normalise / merge:** `normalize.ts` and `merge.ts`. Fields are filled by provider
+  authority (manufacturer/distributor beats marketplace), every value keeps the provider
+  that supplied it, and disagreements are reported as `conflicts` instead of being
+  silently overwritten.
+- **Search:** `POST /api/admin/providers/search` runs every enabled+configured provider in
+  parallel with timeouts, retries and a token bucket per provider; a failure reports
+  itself and never blocks the others.
+- **Import:** `POST /api/admin/import` (`dryRun` for a preview) merges, classifies each
+  product as `imported | duplicate | blocked | failed` with a reason, and writes one
+  pending submission per new device. `GET /api/admin/import?id=…` returns the per-item log.
+- **Honesty rules enforced in code:** a product with no product image is `blocked`
+  (`missing_image`) and a conflicting voltage/range/accuracy is `blocked` (`spec_conflict`);
+  imported payloads carry `verification: estimated` and the source URL of every field.
+
+### Provider status
+
+| Provider | Adapter | Needs |
+| --- | --- | --- |
+| Bundled catalogue | yes | nothing — always available |
+| DigiKey | yes | `DIGIKEY_CLIENT_ID`, `DIGIKEY_CLIENT_SECRET` |
+| Mouser | yes | `MOUSER_API_KEY` |
+| Nexar / Octopart | yes | `NEXAR_CLIENT_ID`, `NEXAR_CLIENT_SECRET` |
+| Licensed feed | yes | `FEED_PRODUCTS_URL` (+ `FEED_PRODUCTS_TOKEN`) |
+| SparkFun / Adafruit | no public product API | import their data through the licensed feed |
+
+Nothing is marked *connected* until a real request succeeds — press **Test** on
+`/admin/api-providers` in an environment that has the keys.
+
 ## Languages
 
 The public interface ships in **English and Bangla**. The switch sits in the header
