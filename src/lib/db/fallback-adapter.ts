@@ -20,6 +20,8 @@ export function isConnectivityError(error: unknown): boolean {
 interface State {
   degraded: boolean;
   reason: string | null;
+  hydrating: boolean;
+  hydrated: Promise<void> | null;
 }
 
 class FallbackCollection<T extends BaseDocument> implements Collection<T> {
@@ -43,7 +45,31 @@ class FallbackCollection<T extends BaseDocument> implements Collection<T> {
         );
       }
     }
+    await this.hydrate();
     return fn(this.secondary);
+  }
+
+  /**
+   * First degraded request loads the bundled encyclopedia into the offline store so the
+   * site renders real demo content instead of empty pages. Writes made by the seed go
+   * straight to the offline store (the hydrating flag keeps this from recursing).
+   */
+  private async hydrate(): Promise<void> {
+    if (this.state.hydrating) return; // seeding itself is writing to the offline store
+    if (this.state.hydrated) return this.state.hydrated;
+    this.state.hydrating = true;
+    this.state.hydrated = (async () => {
+      try {
+        const { seedDatabase } = await import("@/lib/seed");
+        await seedDatabase();
+        console.log("[db] offline store hydrated with the bundled seed data (MongoDB unreachable)");
+      } catch (error) {
+        console.warn("[db] offline store hydration skipped:", (error as Error).message);
+      } finally {
+        this.state.hydrating = false;
+      }
+    })();
+    return this.state.hydrated;
   }
 
   findMany(filter: Filter = {}, options: FindOptions = {}) {
@@ -80,7 +106,7 @@ class FallbackCollection<T extends BaseDocument> implements Collection<T> {
 
 export class FallbackAdapter implements DatabaseAdapter {
   readonly mode = "mongodb" as const;
-  private readonly state: State = { degraded: false, reason: null };
+  private readonly state: State = { degraded: false, reason: null, hydrating: false, hydrated: null };
 
   constructor(
     private readonly primary: DatabaseAdapter,

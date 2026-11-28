@@ -15,7 +15,7 @@ async function main() {
   }
 
   console.log(`Storage: ${storageMode().label}`);
-  await ensureIndexes();
+  await ensureIndexes({ throwOnError: true });
   console.log("Indexes created (idempotent).");
 }
 

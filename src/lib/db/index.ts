@@ -108,10 +108,16 @@ export function storageMode() {
   };
 }
 
-export async function ensureIndexes(): Promise<void> {
+/**
+ * Create the declared indexes. Non-strict by default: a cluster that cannot be reached
+ * must not abort seeding or a page render — the caller logs and carries on. The CLI
+ * (`npm run db:indexes`) passes `throwOnError` so it still fails loudly.
+ */
+export async function ensureIndexes(options: { throwOnError?: boolean } = {}): Promise<void> {
   const g = globalThis as GlobalWithDb;
   const state = (g[globalKey] ??= { adapter: getDb(), indexes: null });
   if (state.adapter.mode !== "mongodb") return;
+  if (databaseDegraded()) return;
   if (!state.indexes) {
     state.indexes = (async () => {
       try {
@@ -125,8 +131,12 @@ export async function ensureIndexes(): Promise<void> {
         await client.close();
       } catch (error) {
         state.indexes = null;
-        console.error("[db] index creation failed:", (error as Error).message);
-        throw error;
+        const message = (error as Error).message;
+        if (options.throwOnError) {
+          console.error("[db] index creation failed:", message);
+          throw error;
+        }
+        console.warn("[db] index creation skipped (database unreachable?):", message);
       }
     })();
   }
