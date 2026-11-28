@@ -122,7 +122,7 @@ const RESOURCES = [
 type Resource = (typeof RESOURCES)[number];
 
 function forbidden(minimum: "admin" | "editor"): NextResponse {
-  return NextResponse.json({ error: `Requires ${minimum} role` }, { status: 403 });
+  return jsonError(`Requires ${minimum} role`, 403, undefined, "insufficient_role");
 }
 
 /** Write bodies are checked against these shapes; resources without a schema pass through. */
@@ -148,7 +148,7 @@ function validateBody(resource: string, body: Record<string, unknown>): Record<s
 }
 
 function errorResponse(error: unknown, fallback: string): NextResponse {
-  if (error instanceof ApiError) return jsonError(error.message, error.status, error.details);
+  if (error instanceof ApiError) return jsonError(error.message, error.status, error.details, error.code);
   return jsonError((error as Error).message || fallback, 400);
 }
 
