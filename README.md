@@ -92,6 +92,28 @@ login. `npm run admin:create` creates another account.
 
 ---
 
+## Languages
+
+The public interface ships in **English and Bangla**. The switch sits in the header
+(`EN | বাংলা`) and stores the choice in a `locale` cookie (`en` by default), so the very
+next request renders the whole interface server-side in that language — nav, headers,
+filters, empty states, pagination, footer and notices all come from
+`src/lib/i18n/dictionary.ts`.
+
+```bash
+curl -H 'Cookie: locale=bn' https://iot-encyclopedia.example/ | grep 'lang='
+# <html lang="bn" …
+```
+
+Adding a language = add a full mirror object to the dictionary (`bn` is typed as
+`Record<TranslationKey, string>`, so a missing key fails `npm run typecheck`) and one
+entry in `LocaleSwitcher`.
+
+**Not translated yet:** content stored in MongoDB (sensor names, descriptions,
+datasheets), long-form pages such as `/about`, and the admin console. The roadmap items
+under “data quality & content” cover per-record translations (extra `bn` fields on each
+document) when you want the data itself in Bangla.
+
 ## Environment variables
 
 See `.env.example`. The essentials:

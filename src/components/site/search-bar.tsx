@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/primitives";
+import { useI18n } from "./i18n-provider";
 
 export function SearchBar({
   popular = [],
-  placeholder = "Search sensors, models, categories…",
+  placeholder,
   large = false,
   defaultValue = "",
   autoFocus = false,
@@ -18,6 +19,7 @@ export function SearchBar({
   defaultValue?: string;
   autoFocus?: boolean;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState(defaultValue);
 
@@ -36,18 +38,18 @@ export function SearchBar({
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("catalogue.searchPlaceholder")}
           autoFocus={autoFocus}
-          aria-label="Search the encyclopedia"
+          aria-label={t("search.aria")}
           className={large ? "h-11 flex-1 bg-transparent text-sm outline-none" : "h-9 flex-1 bg-transparent text-[13px] outline-none"}
         />
         <Button type="submit" size={large ? "lg" : "md"} className="shrink-0 rounded-lg">
-          Search
+          {t("common.search")}
         </Button>
       </form>
       {popular.length ? (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide ink-muted">Popular:</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide ink-muted">{t("common.popular")}</span>
           {popular.map((item) => (
             <button
               key={item.href}

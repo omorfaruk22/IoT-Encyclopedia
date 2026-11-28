@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Badge, Button, Input, Select } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
+import { useI18n } from "./i18n-provider";
 
 export interface FacetData {
   categories: { slug: string; name: string; count: number }[];
@@ -16,7 +17,7 @@ export interface FacetData {
 }
 
 const VOLTAGE_OPTIONS = [
-  { value: "", label: "Any voltage" },
+  { value: "", label: null, key: "filters.anyVoltage" as const },
   { value: "3.3", label: "3.3 V logic" },
   { value: "5", label: "5 V logic" },
   { value: "3.3-5", label: "3.3–5 V" },
@@ -30,6 +31,7 @@ export function FilterPanel({
   facets: FacetData;
   categoryNames: Record<string, string>;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
@@ -76,7 +78,7 @@ export function FilterPanel({
   const body = (
     <div className="space-y-5">
       <div>
-        <FilterHeading>Category</FilterHeading>
+        <FilterHeading>{t("filters.category")}</FilterHeading>
         <div className="max-h-52 space-y-1 overflow-y-auto pr-1 scrollbar-thin">
           {facets.categories.map((category) => (
             <CheckRow
@@ -91,7 +93,7 @@ export function FilterPanel({
       </div>
 
       <div>
-        <FilterHeading>Manufacturer</FilterHeading>
+        <FilterHeading>{t("filters.manufacturer")}</FilterHeading>
         <div className="max-h-44 space-y-1 overflow-y-auto pr-1 scrollbar-thin">
           {facets.manufacturers.slice(0, 14).map((manufacturer) => (
             <CheckRow
@@ -106,7 +108,7 @@ export function FilterPanel({
       </div>
 
       <div>
-        <FilterHeading>Output type</FilterHeading>
+        <FilterHeading>{t("filters.outputType")}</FilterHeading>
         <div className="flex flex-wrap gap-1.5">
           {facets.outputTypes.map((type) => (
             <Chip
@@ -121,7 +123,7 @@ export function FilterPanel({
       </div>
 
       <div>
-        <FilterHeading>Protocol</FilterHeading>
+        <FilterHeading>{t("filters.protocol")}</FilterHeading>
         <div className="flex flex-wrap gap-1.5">
           {facets.protocols.slice(0, 12).map((protocol) => (
             <Chip
@@ -136,7 +138,7 @@ export function FilterPanel({
       </div>
 
       <div>
-        <FilterHeading>Voltage</FilterHeading>
+        <FilterHeading>{t("filters.voltage")}</FilterHeading>
         <Select
           value={searchParams.get("voltage") ?? ""}
           onChange={(event) =>
@@ -148,14 +150,14 @@ export function FilterPanel({
         >
           {VOLTAGE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {option.label ?? t(option.key!)}
             </option>
           ))}
         </Select>
       </div>
 
       <div>
-        <FilterHeading>Price (BDT)</FilterHeading>
+        <FilterHeading>{t("filters.price")}</FilterHeading>
         <div className="flex items-center gap-2">
           <Input
             type="number"
@@ -190,7 +192,7 @@ export function FilterPanel({
       </div>
 
       <div>
-        <FilterHeading>Verification</FilterHeading>
+        <FilterHeading>{t("filters.verification")}</FilterHeading>
         <Select
           value={searchParams.get("verification") ?? ""}
           onChange={(event) =>
@@ -200,7 +202,7 @@ export function FilterPanel({
             })
           }
         >
-          <option value="">Any status</option>
+          <option value="">{t("filters.anyStatus")}</option>
           <option value="verified">Verified</option>
           <option value="estimated">Estimated</option>
           <option value="unverified">Unverified</option>
@@ -214,7 +216,7 @@ export function FilterPanel({
           className="w-full"
           onClick={() => router.push(`/sensors${searchParams.get("q") ? `?q=${encodeURIComponent(searchParams.get("q") as string)}` : ""}`)}
         >
-          <X className="h-3.5 w-3.5" /> Clear {activeCount} filter{activeCount > 1 ? "s" : ""}
+          <X className="h-3.5 w-3.5" /> {t("common.clear")} ({activeCount})
         </Button>
       ) : null}
     </div>
@@ -222,21 +224,23 @@ export function FilterPanel({
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2 lg:hidden">
-        <Button variant="outline" size="sm" onClick={() => setOpen((value) => !value)}>
+      <div className="mb-4 flex flex-wrap items-center gap-2 lg:hidden">
+        <Button variant="outline" size="sm" className="h-10 flex-1 sm:flex-none" onClick={() => setOpen((value) => !value)}>
           <SlidersHorizontal className="h-4 w-4" />
-          Filters {activeCount > 0 ? `(${activeCount})` : ""}
+          {t("common.filters")} {activeCount > 0 ? `(${activeCount})` : ""}
         </Button>
-        {activeCount > 0 ? <Badge tone="brand">{activeCount} active</Badge> : null}
+        {activeCount > 0 ? <Badge tone="brand">{t("filters.active", { count: activeCount })}</Badge> : null}
       </div>
 
       <aside className={cn("lg:sticky lg:top-24", open ? "block" : "hidden lg:block")} aria-label="Filters">
-        <div className="card p-4">
+        <div className="card max-h-[75dvh] overflow-y-auto p-4 lg:max-h-none lg:overflow-visible">
           <div className="mb-4 flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-[13px] font-bold">
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+              <SlidersHorizontal className="h-3.5 w-3.5" /> {t("common.filters")}
             </p>
-            <span className="text-[11px] ink-muted">{facets.total} sensors</span>
+            <span className="text-[11px] ink-muted">
+              {facets.total} {t("common.sensors")}
+            </span>
           </div>
           {body}
         </div>

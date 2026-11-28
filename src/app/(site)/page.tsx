@@ -22,6 +22,7 @@ import { getCategorySensorCounts, getFeaturedSensors, getNewestSensors, getTrend
 import { listBoards, listCategories, listCommunicationDevices } from "@/lib/data/catalog";
 import { listProjects, listTutorials } from "@/lib/data/content";
 import { getSettings } from "@/lib/data/admin";
+import { getI18n } from "@/lib/i18n/server";
 import type { Sensor } from "@/lib/types";
 
 export const revalidate = 120;
@@ -43,8 +44,9 @@ function toCard(sensor: Sensor, categoryName: string): SensorCardData {
 }
 
 export default async function HomePage() {
-  const [settings, categories, counts, popular, newest, trending, boards, modules, projects, tutorials] =
+  const [{ t }, settings, categories, counts, popular, newest, trending, boards, modules, projects, tutorials] =
     await Promise.all([
+      getI18n(),
       getSettings(),
       listCategories(),
       getCategorySensorCounts(),
@@ -82,22 +84,24 @@ export default async function HomePage() {
       {/* ------------------------------- hero ------------------------------- */}
       <section className="hero-glow relative overflow-hidden border-b border-[var(--border)]">
         <div className="pointer-events-none absolute inset-0 grid-lines opacity-40" aria-hidden />
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:px-8 lg:pb-20 lg:pt-16">
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 pb-12 pt-9 sm:gap-10 sm:px-6 sm:pb-14 sm:pt-12 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:px-8 lg:pb-20 lg:pt-16">
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand-500/25 bg-brand-500/10 px-3 py-1 text-[11px] font-semibold text-brand-700 dark:text-brand-300">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-brand-500/25 bg-brand-500/10 px-2.5 py-1 text-[10.5px] font-semibold text-brand-700 sm:gap-2 sm:px-3 sm:text-[11px] dark:text-brand-300">
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-brand-600 text-[9px] text-white">🌐</span>
-              Global reference &amp; Bangladesh price index
+              {t("home.badge")}
             </span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Explore the World of
+            <h1 className="mt-4 text-[1.9rem] font-extrabold leading-[1.1] tracking-tight sm:mt-5 sm:text-4xl md:text-5xl lg:text-[3.4rem]">
+              {t("home.titleLead")}
               <span className="block bg-gradient-to-r from-brand-600 via-brand-500 to-accent-500 bg-clip-text text-transparent">
-                IoT Sensors &amp; Devices
+                {t("home.titleAccent")}
               </span>
             </h1>
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed ink-muted">
-              Datasheet-backed specifications, pinouts, wiring diagrams, working code and prices for {totalSensors}+
-              sensors, {boards.length} boards and {modules.length} communication modules — built for engineers,
-              students and makers.
+              {t("home.subtitle", {
+                sensors: totalSensors,
+                boards: boards.length,
+                modules: modules.length,
+              })}
             </p>
 
             <div className="mt-7 max-w-xl">
@@ -113,12 +117,12 @@ export default async function HomePage() {
               />
             </div>
 
-            <dl className="mt-8 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="mt-7 grid max-w-xl grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3 lg:grid-cols-4">
               {[
-                { label: "Sensors", value: totalSensors, icon: Gauge },
-                { label: "Categories", value: categories.length, icon: Layers },
-                { label: "Boards", value: boards.length, icon: CircuitBoard },
-                { label: "Tutorials", value: tutorials.length, icon: BookOpen },
+                { label: t("home.statSensors"), value: totalSensors, icon: Gauge },
+                { label: t("home.statCategories"), value: categories.length, icon: Layers },
+                { label: t("home.statBoards"), value: boards.length, icon: CircuitBoard },
+                { label: t("home.statTutorials"), value: tutorials.length, icon: BookOpen },
               ].map((stat) => (
                 <div key={stat.label} className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/70 px-3 py-2.5 backdrop-blur">
                   <dt className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wide ink-muted">
@@ -161,11 +165,11 @@ export default async function HomePage() {
       {/* ---------------------------- categories ---------------------------- */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <SectionHeading
-          title="Browse by Category"
-          subtitle="Fourteen sensing families, each with datasheet-backed specifications and real prices."
+          title={t("home.browseByCategory")}
+          subtitle={t("home.browseByCategorySubtitle")}
           action={
             <Link href="/categories" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline">
-              View all categories <ArrowRight className="h-3.5 w-3.5" />
+              {t("home.viewAllCategories")} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           }
         />
@@ -188,13 +192,13 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="section-heading mb-5">
             <div>
-              <h2 className="section-title">Popular Sensors</h2>
-              <p className="mt-1 pl-3.5 text-sm ink-muted">The modules engineers reach for first.</p>
+              <h2 className="section-title">{t("home.popularSensors")}</h2>
+              <p className="mt-1 pl-3.5 text-sm ink-muted">{t("home.popularSensorsSubtitle")}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <CurrencyToggle className="hidden sm:inline-flex" />
               <ButtonLink href="/sensors" variant="outline" size="sm">
-                View all
+                {t("common.viewAll")}
               </ButtonLink>
             </div>
           </div>
@@ -212,11 +216,11 @@ export default async function HomePage() {
       {/* ------------------------------ projects ---------------------------- */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <SectionHeading
-          title="Learn. Build. Innovate."
-          subtitle="Project guides that connect sensors, code and real outcomes."
+          title={t("home.projects")}
+          subtitle={t("home.projectsSubtitle")}
           action={
             <Link href="/projects" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline">
-              View all projects <ArrowRight className="h-3.5 w-3.5" />
+              {t("home.viewAllProjects")} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           }
         />
@@ -238,11 +242,11 @@ export default async function HomePage() {
       <section className="border-y border-[var(--border)] bg-[var(--surface)]/60 py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="Popular IoT Boards"
-            subtitle="Pinouts, GPIO limits, voltage and sensor compatibility for every controller."
+            title={t("home.boards")}
+            subtitle={t("home.boardsSubtitle")}
             action={
               <Link href="/boards" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline">
-                All boards <ArrowRight className="h-3.5 w-3.5" />
+                {t("home.allBoards")} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
@@ -274,11 +278,11 @@ export default async function HomePage() {
         <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
           <div>
             <SectionHeading
-              title="Recently Added"
-              subtitle="Newest references in the library."
+              title={t("home.newest")}
+              subtitle={t("home.newestSubtitle")}
               action={
                 <Link href="/sensors?sort=newest" className="text-[12.5px] font-semibold text-brand-600 hover:underline">
-                  See all
+                  {t("home.seeAll")}
                 </Link>
               }
             />
@@ -293,7 +297,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div>
-            <SectionHeading title="Trending" subtitle="Most viewed this month." />
+            <SectionHeading title={t("home.trending")} subtitle={t("home.trendingSubtitle")} />
             <div className="card divide-y divide-[var(--border)]">
               {trending.map((sensor, index) => (
                 <Link key={sensor.slug} href={`/sensors/${sensor.slug}`} className="flex items-center gap-3 p-3 hover:bg-[var(--surface-muted)]">
@@ -315,11 +319,11 @@ export default async function HomePage() {
       <section className="border-y border-[var(--border)] bg-[var(--surface)]/60 py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="Communication Modules"
-            subtitle="Wi-Fi, BLE, LoRa, cellular, RFID and industrial buses — with range, frequency and power."
+            title={t("home.communication")}
+            subtitle={t("home.communicationSubtitle")}
             action={
               <Link href="/communication" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline">
-                All modules <ArrowRight className="h-3.5 w-3.5" />
+                {t("home.allModules")} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
@@ -346,11 +350,11 @@ export default async function HomePage() {
       {/* ---------------------------- tutorials ---------------------------- */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <SectionHeading
-          title="Beginner Learning Path"
-          subtitle="Start with the fundamentals, then build a working node."
+          title={t("home.learningPath")}
+          subtitle={t("home.learningPathSubtitle")}
           action={
             <Link href="/tutorials" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-600 hover:underline">
-              All tutorials <ArrowRight className="h-3.5 w-3.5" />
+              {t("home.allTutorials")} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           }
         />
@@ -380,18 +384,14 @@ export default async function HomePage() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold">
                 <Sparkles className="h-3 w-3" /> Data integrity first
               </span>
-              <h2 className="mt-3 text-2xl font-bold sm:text-3xl">Every specification is traceable</h2>
-              <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-white/75">
-                Sensors carry a verification badge, their datasheet source and the date their price was captured.
-                Estimated prices are labelled as estimates. Safety-critical claims are qualified — MQ sensors are never
-                presented as certified gas alarms.
-              </p>
+              <h2 className="mt-3 text-2xl font-bold sm:text-3xl">{t("home.trustTitle")}</h2>
+              <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-white/75">{t("home.trustBody")}</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <ButtonLink href="/about" variant="secondary" size="sm" className="bg-white text-navy-900 hover:bg-white/90">
-                  <BadgeCheck className="h-4 w-4" /> How we verify data
+                  <BadgeCheck className="h-4 w-4" /> {t("home.howWeVerify")}
                 </ButtonLink>
                 <ButtonLink href="/sensors" size="sm" className="border border-white/25 bg-white/10 text-white hover:bg-white/20">
-                  Browse the library <ArrowRight className="h-4 w-4" />
+                  {t("home.browseLibrary")} <ArrowRight className="h-4 w-4" />
                 </ButtonLink>
               </div>
             </div>

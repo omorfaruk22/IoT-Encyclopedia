@@ -134,6 +134,26 @@ Rule of thumb: one task = one commit with a message that says *why*.
 
 ---
 
+## Language switch (done 2026-11-28)
+
+- [x] Locale cookie + two typed dictionaries + one-click EN/বাংলা switcher
+- [x] Header, footer, home, catalogue, filters, cards, pagination, compare dock, notices translated
+- [x] Bengali font stack and `lang="bn"` on the document
+- [x] Smoke coverage for both locales
+- [ ] Content (sensor names/descriptions) in Bangla — needs `bn` fields per record
+- [ ] Bangla translations for `/about`, `/projects`, `/tutorials` long-form pages
+
+## Responsive pass (done 2026-11-28)
+
+- [x] Tables scroll horizontally instead of clipping on phones
+- [x] Header shrinks to 56 px on phones, the drawer scrolls, category chips truncate
+- [x] Filter panel card is scrollable, the mobile trigger is full width
+- [x] Compare dock respects the home indicator and drops its second label on phones
+- [x] Hero type scale, stat grid and section headings wrap instead of overflowing
+- [x] Global: no horizontal page scroll, 16 px inputs (stops iOS zoom-on-focus)
+
+---
+
 ### How to work through it
 
 1. Pick the next unticked item at the top.
