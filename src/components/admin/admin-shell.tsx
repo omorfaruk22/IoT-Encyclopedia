@@ -75,7 +75,6 @@ export function AdminShell({
   children,
 }: {
   user: { name: string; email: string; role: string };
-  pathname?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
