@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+build
+dist
+.env
+.env*.local
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+coverage
+
+# File-backed datastore used only when MONGODB_URI is not configured (local preview / offline dev)
+.data/
