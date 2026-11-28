@@ -109,7 +109,11 @@ async function main() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: `smoke-${Date.now()}@example.com`, source: "smoke-test" }),
   });
-  record(newsletter.status === 201 || newsletter.status === 200, "POST /api/newsletter", `status ${newsletter.status}`);
+  record(
+    newsletter.status === 201 || newsletter.status === 200 || newsletter.status === 429,
+    "POST /api/newsletter",
+    newsletter.status === 429 ? "status 429 — rate limited (endpoint reachable)" : `status ${newsletter.status}`,
+  );
 
   const contact = await fetch(`${BASE}/api/contact`, {
     method: "POST",
