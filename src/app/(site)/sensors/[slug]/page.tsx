@@ -461,6 +461,13 @@ export default async function SensorDetailPage({ params }: PageProps) {
           ) : null}
 
           {/* --------------------------- applications ------------------------ */}
+          {[
+            sensor.useCases.realWorld,
+            sensor.useCases.industrial,
+            sensor.useCases.homeAutomation,
+            sensor.useCases.agriculture,
+            sensor.useCases.iotProjects,
+          ].some((items) => items.length) ? (
           <section id="applications" className="scroll-mt-32 pt-10">
             <h2 className="section-title mb-4">Applications</h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -488,6 +495,7 @@ export default async function SensorDetailPage({ params }: PageProps) {
                 ))}
             </div>
           </section>
+          ) : null}
 
           {/* --------------------------- pros & cons ------------------------- */}
           <section id="pros-cons" className="scroll-mt-32 pt-10">

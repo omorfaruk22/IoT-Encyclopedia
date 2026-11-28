@@ -24,6 +24,7 @@ import {
 import { DEFAULT_SETTINGS, getSettings, findUserByEmail } from "@/lib/data/admin";
 import { hashPassword } from "@/lib/auth/password";
 import { db } from "@/lib/data/base";
+import { createHash } from "node:crypto";
 
 interface SeedReport {
   mode: string;
@@ -94,13 +95,137 @@ export async function syncMissingContent(): Promise<{
     for (const row of group.rows) {
       if (slugs.has(row.slug)) continue;
       const now = nowIso();
-      await col.insertOne({ ...(row as unknown as Record<string, unknown>), _id: newId(), createdAt: now, updatedAt: now } as never);
+      await col.insertOne({
+        ...(row as unknown as Record<string, unknown>),
+        // only sensors carry an editorial fingerprint; the refresh pass uses it to spot admin edits
+        ...(group.name === COLLECTIONS.sensors
+          ? { seedFingerprint: editorialFingerprint(row as unknown as Record<string, unknown>) }
+          : {}),
+        _id: newId(),
+        createdAt: now,
+        updatedAt: now,
+      } as never);
       slugs.add(row.slug);
       inserted[group.label] += 1;
     }
   }
 
   return { inserted, present };
+}
+
+/**
+ * Editorial fields of a sensor record. These are the fields a content refresh may overwrite;
+ * prices, images, status, verification and popularity are deliberately excluded, because an
+ * editor owns them once the record is live.
+ */
+const SENSOR_EDITORIAL_FIELDS = [
+  "name",
+  "model",
+  "description",
+  "longDescription",
+  "measures",
+  "workingPrinciple",
+  "internalTechnology",
+  "specs",
+  "specificationTable",
+  "pinConfiguration",
+  "pinoutNotes",
+  "wiringNotes",
+  "connectionTutorial",
+  "codeExamples",
+  "advantages",
+  "limitations",
+  "calibration",
+  "commonProblems",
+  "useCases",
+  "applications",
+  "tags",
+  "alternatives",
+  "relatedSensors",
+  "faqs",
+  "safetyNotice",
+  "sources",
+] as const;
+
+function editorialFingerprint(record: Record<string, unknown>): string {
+  const subset: Record<string, unknown> = {};
+  for (const field of SENSOR_EDITORIAL_FIELDS) subset[field] = record[field] ?? null;
+  return createHash("sha1").update(JSON.stringify(subset)).digest("hex");
+}
+
+function isEmptyValue(value: unknown): boolean {
+  if (value === undefined || value === null || value === "") return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === "object") return Object.keys(value as Record<string, unknown>).length === 0;
+  return false;
+}
+
+/**
+ * Refreshes editorial content of seeded sensor records from the repository.
+ *
+ * Two cases are handled, and both are conservative:
+ *  1. A record carrying `seedFingerprint` is refreshed only when its current content still
+ *     matches that fingerprint — i.e. nobody edited it in the admin console since it was seeded.
+ *  2. A record without a fingerprint (seeded before this existed) only receives fields that are
+ *     empty today, so no existing value is ever replaced.
+ */
+export async function refreshSeedContent(): Promise<{
+  updated: number;
+  filled: number;
+  upToDate: number;
+  skippedEdited: number;
+}> {
+  const col = db<Record<string, unknown> & { _id: string; slug: string; createdAt: string; updatedAt: string }>(
+    COLLECTIONS.sensors as never,
+  );
+  const existing = await col.findMany({}, { limit: 10_000 });
+  const bySlug = new Map(existing.map((row) => [row.slug, row]));
+
+  let updated = 0;
+  let filled = 0;
+  let upToDate = 0;
+  let skippedEdited = 0;
+
+  for (const seed of SENSOR_SEEDS) {
+    const doc = bySlug.get(seed.slug);
+    if (!doc) continue;
+
+    const seedRecord = seed as unknown as Record<string, unknown>;
+    const nextFingerprint = editorialFingerprint(seedRecord);
+    const storedFingerprint = typeof doc.seedFingerprint === "string" ? doc.seedFingerprint : null;
+
+    if (storedFingerprint) {
+      if (editorialFingerprint(doc) !== storedFingerprint) {
+        skippedEdited += 1;
+        continue;
+      }
+      if (storedFingerprint === nextFingerprint) {
+        upToDate += 1;
+        continue;
+      }
+      const patch: Record<string, unknown> = { updatedAt: nowIso(), seedFingerprint: nextFingerprint };
+      for (const field of SENSOR_EDITORIAL_FIELDS) patch[field] = seedRecord[field];
+      await col.updateOne({ slug: seed.slug } as never, patch as never);
+      updated += 1;
+      continue;
+    }
+
+    const patch: Record<string, unknown> = {};
+    for (const field of SENSOR_EDITORIAL_FIELDS) {
+      const seededValue = seedRecord[field];
+      if (!isEmptyValue(seededValue) && isEmptyValue(doc[field])) patch[field] = seededValue;
+    }
+    if (Object.keys(patch).length === 0) {
+      upToDate += 1;
+      continue;
+    }
+    patch.updatedAt = nowIso();
+    patch.seedFingerprint = nextFingerprint;
+    await col.updateOne({ slug: seed.slug } as never, patch as never);
+    filled += 1;
+  }
+
+  return { updated, filled, upToDate, skippedEdited };
 }
 
 export async function seedDatabase(options: { reset?: boolean; overwriteSettings?: boolean } = {}): Promise<SeedReport> {
