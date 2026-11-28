@@ -11,6 +11,11 @@ body {
   overflow-x: hidden;
 }
 
+/* Bangla needs a font with proper conjunct shaping before the Latin stack. */
+html[lang="bn"] body {
+  font-family: "Noto Sans Bengali", "Hind Siliguri", "SolaimanLipi", ui-sans-serif, system-ui, sans-serif;
+}
+
 /* iOS Safari zooms the page when a focused field is smaller than 16px. */
 @media (max-width: 640px) {
   input,

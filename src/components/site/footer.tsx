@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Cpu, Mail } from "lucide-react";
 import { NewsletterForm } from "./newsletter-form";
+import { getI18n } from "@/lib/i18n/server";
 import type { NavCategory } from "./header";
 
-export function Footer({
+export async function Footer({
   siteName,
   description,
   contactEmail,
@@ -16,6 +17,7 @@ export function Footer({
   categories: NavCategory[];
   features: { newsletter: boolean };
 }) {
+  const { t } = await getI18n();
   return (
     <footer className="mt-20 border-t border-[var(--border)] bg-[var(--surface)]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -37,15 +39,15 @@ export function Footer({
             </a>
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider ink-muted">Explore</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider ink-muted">{t("footer.explore")}</p>
             <ul className="mt-3 space-y-2 text-[13px]">
               {[
-                { label: "All sensors", href: "/sensors" },
-                { label: "Categories", href: "/categories" },
-                { label: "IoT boards", href: "/boards" },
-                { label: "Communication modules", href: "/communication" },
-                { label: "Compare sensors", href: "/compare" },
-                { label: "Price index", href: "/prices" },
+                { label: t("footer.allSensors"), href: "/sensors" },
+                { label: t("nav.categories"), href: "/categories" },
+                { label: t("nav.boards"), href: "/boards" },
+                { label: t("footer.communicationModules"), href: "/communication" },
+                { label: t("footer.compareSensors"), href: "/compare" },
+                { label: t("footer.priceIndex"), href: "/prices" },
               ].map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="ink-muted transition-colors hover:text-brand-600">
@@ -56,15 +58,15 @@ export function Footer({
             </ul>
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider ink-muted">Learn</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider ink-muted">{t("footer.learn")}</p>
             <ul className="mt-3 space-y-2 text-[13px]">
               {[
-                { label: "Tutorials", href: "/tutorials" },
-                { label: "Projects", href: "/projects" },
-                { label: "Glossary", href: "/glossary" },
-                { label: "Manufacturers", href: "/manufacturers" },
-                { label: "About the data", href: "/about" },
-                { label: "Contact", href: "/contact" },
+                { label: t("footer.tutorials"), href: "/tutorials" },
+                { label: t("footer.projects"), href: "/projects" },
+                { label: t("footer.glossary"), href: "/glossary" },
+                { label: t("footer.manufacturers"), href: "/manufacturers" },
+                { label: t("footer.aboutData"), href: "/about" },
+                { label: t("footer.contact"), href: "/contact" },
               ].map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="ink-muted transition-colors hover:text-brand-600">
@@ -75,7 +77,7 @@ export function Footer({
             </ul>
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider ink-muted">Categories</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider ink-muted">{t("footer.categories")}</p>
             <ul className="mt-3 space-y-2 text-[13px]">
               {categories.slice(0, 6).map((category) => (
                 <li key={category.slug}>

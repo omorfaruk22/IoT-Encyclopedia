@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
+import { I18nProvider } from "@/components/site/i18n-provider";
+import { getI18n } from "@/lib/i18n/server";
 import { getSettings } from "@/lib/data/admin";
 import "./globals.css";
 
@@ -39,12 +41,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { locale } = await getI18n();
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className="min-h-screen antialiased">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          {children}
+          <I18nProvider locale={locale}>{children}</I18nProvider>
         </ThemeProvider>
       </body>
     </html>

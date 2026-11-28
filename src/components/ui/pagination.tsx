@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getI18n } from "@/lib/i18n/server";
 
-export function Pagination({
+export async function Pagination({
   page,
   totalPages,
   buildHref,
@@ -13,6 +14,7 @@ export function Pagination({
   buildHref: (page: number) => string;
   className?: string;
 }) {
+  const { t } = await getI18n();
   if (totalPages <= 1) return null;
   const pages = new Set<number>([1, totalPages, page - 1, page, page + 1]);
   const visible = Array.from(pages)
@@ -21,14 +23,14 @@ export function Pagination({
 
   const item = "flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm transition-colors";
   return (
-    <nav className={cn("flex items-center justify-center gap-1.5", className)} aria-label="Pagination">
+    <nav className={cn("flex items-center justify-center gap-1.5", className)} aria-label={t("common.pagination")}>
       <Link
         href={buildHref(Math.max(1, page - 1))}
         aria-disabled={page === 1}
         className={cn(item, "border-[var(--border)] bg-[var(--surface)]", page === 1 && "pointer-events-none opacity-40")}
       >
         <ChevronLeft className="h-4 w-4" />
-        <span className="sr-only">Previous page</span>
+        <span className="sr-only">{t("common.previous")}</span>
       </Link>
       {visible.map((p, index) => {
         const previous = visible[index - 1];
@@ -61,7 +63,7 @@ export function Pagination({
         )}
       >
         <ChevronRight className="h-4 w-4" />
-        <span className="sr-only">Next page</span>
+        <span className="sr-only">{t("common.next")}</span>
       </Link>
     </nav>
   );

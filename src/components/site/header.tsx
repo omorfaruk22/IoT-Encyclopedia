@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, Menu, Search, UserRound, X, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LocaleSwitcher, useI18n } from "./i18n-provider";
 import { Logo } from "./logo";
 import { SearchDialog } from "./search-dialog";
 
@@ -28,6 +29,7 @@ interface HeaderProps {
 }
 
 export function Header({ siteName, tagline, categories, boards, session, announcement }: HeaderProps) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -52,14 +54,14 @@ export function Header({ siteName, tagline, categories, boards, session, announc
   const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href));
 
   const primary = [
-    { label: "Home", href: "/" },
-    { label: "Explore Sensors", href: "/sensors" },
-    { label: "Categories", href: "/categories" },
-    { label: "IoT Boards", href: "/boards" },
-    { label: "Projects", href: "/projects" },
-    { label: "Tutorials", href: "/tutorials" },
-    { label: "Prices", href: "/prices" },
-    { label: "About", href: "/about" },
+    { label: t("nav.home"), href: "/" },
+    { label: t("nav.sensors"), href: "/sensors" },
+    { label: t("nav.categories"), href: "/categories" },
+    { label: t("nav.boards"), href: "/boards" },
+    { label: t("nav.projects"), href: "/projects" },
+    { label: t("nav.tutorials"), href: "/tutorials" },
+    { label: t("nav.prices"), href: "/prices" },
+    { label: t("nav.about"), href: "/about" },
   ];
 
   return (
@@ -72,7 +74,7 @@ export function Header({ siteName, tagline, categories, boards, session, announc
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
         <Logo siteName={siteName} tagline={tagline} />
 
-        <nav className="ml-auto hidden items-center gap-0.5 xl:flex" aria-label="Main navigation">
+        <nav className="ml-auto hidden items-center gap-0.5 xl:flex" aria-label={t("nav.mainNavigation")}>
           {primary.map((item) => {
             const hasMenu =
               (item.href === "/sensors" && true) ||
@@ -99,7 +101,10 @@ export function Header({ siteName, tagline, categories, boards, session, announc
                 ? categories.map((c) => ({ label: c.name, href: `/categories/${c.slug}` }))
                 : item.href === "/boards"
                   ? boards.map((b) => ({ label: b.name, href: `/boards/${b.slug}` }))
-                  : [{ label: "All sensors", href: "/sensors" }, { label: "Compare sensors", href: "/compare" }];
+                  : [
+                    { label: t("nav.allSensors"), href: "/sensors" },
+                    { label: t("nav.compareSensors"), href: "/compare" },
+                  ];
             return (
               <div
                 key={item.href}
@@ -141,12 +146,13 @@ export function Header({ siteName, tagline, categories, boards, session, announc
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1.5 xl:ml-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-1.5 xl:ml-2">
+          <LocaleSwitcher className="hidden sm:inline-flex" />
           <ThemeToggle />
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            aria-label="Open search"
+            aria-label={t("nav.openSearch")}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] transition-colors hover:text-brand-600"
           >
             <Search className="h-4 w-4" />
@@ -157,7 +163,7 @@ export function Header({ siteName, tagline, categories, boards, session, announc
               className="hidden h-9 items-center gap-2 rounded-lg bg-navy-900 px-3 text-xs font-semibold text-white hover:bg-navy-800 sm:flex dark:bg-navy-100 dark:text-navy-950"
             >
               <LayoutDashboard className="h-3.5 w-3.5" />
-              Admin
+              {t("nav.admin")}
             </Link>
           ) : (
             <Link
@@ -165,13 +171,13 @@ export function Header({ siteName, tagline, categories, boards, session, announc
               className="hidden h-9 items-center gap-2 rounded-lg bg-brand-600 px-3.5 text-xs font-semibold text-white hover:bg-brand-700 sm:flex"
             >
               <UserRound className="h-3.5 w-3.5" />
-              Sign in
+              {t("nav.signIn")}
             </Link>
           )}
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
-            aria-label="Toggle menu"
+            aria-label={t("nav.toggleMenu")}
             aria-expanded={mobileOpen}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] xl:hidden"
           >
@@ -182,6 +188,10 @@ export function Header({ siteName, tagline, categories, boards, session, announc
 
       {mobileOpen ? (
         <div className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-[var(--border)] bg-[var(--surface)] px-4 pb-6 pt-3 xl:hidden">
+          <div className="mb-3 flex items-center justify-between rounded-lg border border-[var(--border)] px-3 py-2 sm:hidden">
+            <span className="text-[11px] font-semibold uppercase tracking-wide ink-muted">{t("nav.language")}</span>
+            <LocaleSwitcher />
+          </div>
           <div className="grid gap-1">
             {primary.map((item) => (
               <Link
@@ -211,7 +221,7 @@ export function Header({ siteName, tagline, categories, boards, session, announc
             href={session ? "/admin/dashboard" : "/admin/login"}
             className="mt-4 flex h-11 items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white"
           >
-            {session ? "Open admin dashboard" : "Admin sign in"}
+            {session ? t("nav.openDashboard") : t("nav.adminSignIn")}
           </Link>
         </div>
       ) : null}

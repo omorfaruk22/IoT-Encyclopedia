@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import Link from "next/link";
 import { GitCompareArrows, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "./i18n-provider";
 
 const STORAGE_KEY = "iot-encyclopedia-compare";
 const MAX_COMPARE = 4;
@@ -85,6 +86,7 @@ export function useCompare(): CompareContextValue {
 }
 
 export function CompareButton({ slug, className, variant = "compact" }: { slug: string; className?: string; variant?: "compact" | "full" }) {
+  const { t } = useI18n();
   const { has, toggle, isFull } = useCompare();
   const active = has(slug);
   const disabled = !active && isFull;
@@ -107,12 +109,13 @@ export function CompareButton({ slug, className, variant = "compact" }: { slug: 
       )}
     >
       <GitCompareArrows className="h-3.5 w-3.5" />
-      {active ? "Added" : "Compare"}
+      {active ? t("common.selected") : t("common.compare")}
     </button>
   );
 }
 
 export function CompareDock() {
+  const { t } = useI18n();
   const { slugs, clear } = useCompare();
   if (slugs.length === 0) return null;
   return (
@@ -122,18 +125,20 @@ export function CompareDock() {
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600/10 text-brand-600">
             <GitCompareArrows className="h-4 w-4" />
           </span>
-          <span className="font-semibold">{slugs.length} selected</span>
-          <span className="hidden ink-muted sm:inline">for comparison</span>
+          <span className="font-semibold">
+            {slugs.length} {t("common.selected")}
+          </span>
+          <span className="hidden ink-muted sm:inline">{t("common.forComparison")}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <button onClick={clear} className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-muted)]" aria-label="Clear comparison">
+          <button onClick={clear} className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-muted)]" aria-label={t("common.clearComparison")}>
             <X className="h-4 w-4" />
           </button>
           <Link
             href="/compare"
             className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-3 text-[12px] font-semibold text-white hover:bg-brand-700"
           >
-            Compare now
+            {t("common.compareNow")}
           </Link>
         </div>
       </div>

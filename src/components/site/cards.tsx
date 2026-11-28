@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, CircuitBoard, Cpu, Layers, Radio, Thermometer } from "lucide-react";
 import { Badge, VerificationBadge } from "@/components/ui/primitives";
+import { useI18n } from "./i18n-provider";
 import { PriceLine } from "./currency";
 import { CompareButton } from "./compare";
 import { cn, truncate } from "@/lib/utils";
@@ -33,6 +34,7 @@ export function SensorThumb({
   className?: string;
   size?: "sm" | "md" | "lg";
 }) {
+  const { t } = useI18n();
   const box = size === "lg" ? "h-44 w-full" : size === "sm" ? "h-12 w-12" : "h-28 w-28";
   return (
     <div
@@ -48,7 +50,7 @@ export function SensorThumb({
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-navy-50 to-brand-100 text-brand-700/70 dark:from-navy-900 dark:to-navy-800 dark:text-brand-300/70">
           <CircuitBoard className="h-1/3 w-1/3" />
-          <span className="px-2 text-center text-[9px] font-medium uppercase tracking-wide">Photo pending</span>
+          <span className="px-2 text-center text-[9px] font-medium uppercase tracking-wide">{t("common.photoPending")}</span>
         </div>
       )}
     </div>
@@ -56,6 +58,7 @@ export function SensorThumb({
 }
 
 export function SensorCard({ sensor, compact = false }: { sensor: SensorCardData; compact?: boolean }) {
+  const { t } = useI18n();
   return (
     <article className="card group flex flex-col gap-4 p-4 transition-shadow hover:shadow-[var(--shadow-float)]">
       <div className="flex gap-4">
@@ -100,7 +103,7 @@ export function SensorCard({ sensor, compact = false }: { sensor: SensorCardData
             href={`/sensors/${sensor.slug}`}
             className="inline-flex h-9 items-center gap-1 rounded-lg bg-brand-600 px-3 text-[12px] font-semibold text-white transition-colors hover:bg-brand-700"
           >
-            Details
+            {t("common.details")}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>

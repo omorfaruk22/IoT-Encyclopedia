@@ -10,6 +10,8 @@ import { SearchBar } from "@/components/site/search-bar";
 import { getSensorFacets, listSensors, parseSensorQuery, type SensorSort } from "@/lib/data/sensors";
 import { listCategories } from "@/lib/data/catalog";
 import type { Sensor } from "@/lib/types";
+import { getI18n } from "@/lib/i18n/server";
+import type { TranslationKey } from "@/lib/i18n/dictionary";
 
 export const metadata: Metadata = {
   title: "All IoT Sensors — Specifications, Pinouts & Prices",
@@ -19,13 +21,13 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const SORT_OPTIONS: { value: SensorSort; label: string }[] = [
-  { value: "popular", label: "Most popular" },
-  { value: "newest", label: "Newest first" },
-  { value: "name", label: "Name A–Z" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
-];
+const SORT_KEYS = [
+  { value: "popular", key: "catalogue.sortPopular" },
+  { value: "newest", key: "catalogue.sortNewest" },
+  { value: "name", key: "catalogue.sortName" },
+  { value: "price-asc", key: "catalogue.sortPriceAsc" },
+  { value: "price-desc", key: "catalogue.sortPriceDesc" },
+] as const satisfies readonly { value: SensorSort; key: TranslationKey }[];
 
 function toCard(sensor: Sensor, categoryName: string): SensorCardData {
   return {
@@ -48,6 +50,7 @@ export default async function SensorsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t } = await getI18n();
   const params = await searchParams;
   const query = parseSensorQuery(params);
   const [result, facets, categories] = await Promise.all([
@@ -116,17 +119,16 @@ export default async function SensorsPage({
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <nav className="text-[11.5px] ink-muted" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-brand-600">
-          Home
+          {t("nav.home")}
         </Link>{" "}
-        / <span className="text-[var(--ink)]">Sensors</span>
+        / <span className="text-[var(--ink)]">{t("common.sensors")}</span>
       </nav>
 
       <header className="mt-3 flex flex-col gap-4 border-b border-[var(--border)] pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">IoT Sensor Library</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">{t("catalogue.title")}</h1>
           <p className="mt-1 max-w-2xl text-[13.5px] ink-muted">
-            {facets.total} sensors across {facets.categories.length} categories. Every entry documents its datasheet
-            source, verification status and price capture date.
+            {t("catalogue.subtitle", { count: facets.total, categories: facets.categories.length })}
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {facets.outputTypes.map((type) => (
@@ -149,7 +151,7 @@ export default async function SensorsPage({
         <section aria-label="Sensor results">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="w-full sm:max-w-md">
-              <SearchBar placeholder="Filter these results by name or model…" />
+              <SearchBar placeholder={t("catalogue.searchPlaceholder")} />
             </div>
             <form action="/sensors" method="get" className="flex flex-wrap items-center gap-2">
               {Object.entries(params).map(([key, value]) =>
@@ -158,7 +160,7 @@ export default async function SensorsPage({
                 ) : null,
               )}
               <label htmlFor="sort" className="text-[11px] font-semibold uppercase tracking-wide ink-muted">
-                Sort
+                {t("common.sort")}
               </label>
               <select
                 id="sort"
@@ -166,14 +168,14 @@ export default async function SensorsPage({
                 defaultValue={query.sort}
                 className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px]"
               >
-                {SORT_OPTIONS.map((option) => (
+                {SORT_KEYS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.key)}
                   </option>
                 ))}
               </select>
-              <button type="submit" className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[12px] font-semibold hover:border-brand-400">
-                Apply
+              <button type="submit" className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[12px] font-semibold hover:border-brand-400 sm:h-9">
+                {t("common.apply")}
               </button>
             </form>
           </div>
@@ -181,7 +183,7 @@ export default async function SensorsPage({
           {activeChips.length ? (
             <div className="mb-4 flex flex-wrap items-center gap-1.5">
               <span className="flex items-center gap-1 text-[11px] font-semibold ink-muted">
-                <ListFilter className="h-3 w-3" /> Active:
+                <ListFilter className="h-3 w-3" /> {t("common.active")}:
               </span>
               {activeChips.map((chip) => (
                 <Link
@@ -196,21 +198,26 @@ export default async function SensorsPage({
           ) : null}
 
           <p className="mb-3 text-[11.5px] ink-muted">
-            Showing {result.items.length} of {result.total} results · page {result.page} of {result.totalPages}
+            {t("catalogue.showing", {
+              count: result.items.length,
+              total: result.total,
+              page: result.page,
+              pages: result.totalPages,
+            })}
           </p>
 
           {result.items.length === 0 ? (
             <EmptyState
               icon={<SearchX className="h-6 w-6" />}
-              title="No sensors match these filters"
-              description="Try removing a filter, widening the price range, or searching for a model number such as DHT22 or BME280."
+              title={t("catalogue.noResults")}
+              description={t("catalogue.noResultsHint")}
               action={
                 <div className="flex gap-2">
                   <ButtonLink href="/sensors" variant="outline" size="sm">
-                    Reset filters
+                    {t("catalogue.resetFilters")}
                   </ButtonLink>
                   <ButtonLink href="/categories" size="sm">
-                    <LayoutGrid className="h-4 w-4" /> Browse categories
+                    <LayoutGrid className="h-4 w-4" /> {t("catalogue.browseCategories")}
                   </ButtonLink>
                 </div>
               }
