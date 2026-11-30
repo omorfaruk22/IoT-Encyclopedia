@@ -30,7 +30,7 @@ jobs:
       - name: Install Playwright (chromium only)
         run: |
           npm install --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
 
       - name: Audit pages at phone width
         env:
@@ -42,6 +42,12 @@ jobs:
           node scripts/mobile-audit.mjs > /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
           LOCALE=bn node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          BROWSER=webkit VIEWPORT_WIDTHS=390,375 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          BROWSER=webkit LOCALE=bn VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          TEXT_SCALE=20 VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
           cat /tmp/report.txt
           {

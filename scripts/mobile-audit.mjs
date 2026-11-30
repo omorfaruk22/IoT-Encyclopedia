@@ -21,6 +21,8 @@ const WIDTHS = (process.env.VIEWPORT_WIDTHS ?? process.env.VIEWPORT_WIDTH ?? "39
   .filter((value) => Number.isFinite(value) && value > 0);
 const HEIGHT = Number(process.env.VIEWPORT_HEIGHT ?? 844);
 const LOCALE = process.env.LOCALE ?? ""; // "bn" renders the Bangla interface
+const BROWSER = process.env.BROWSER ?? "chromium"; // "webkit" emulates iPhone Safari
+const TEXT_SCALE = Number(process.env.TEXT_SCALE ?? 0); // e.g. 20 → 20px root font (125%)
 
 const DEFAULT_PAGES = [
   "/",
@@ -55,7 +57,8 @@ const PAGES = (process.env.PAGES ? process.env.PAGES.split(",") : DEFAULT_PAGES)
   .map((page) => page.trim())
   .filter(Boolean);
 
-const browser = await chromium.launch();
+const engine = BROWSER === "webkit" ? (await import("playwright")).webkit : chromium;
+const browser = await engine.launch();
 let failures = 0;
 let checks = 0;
 
@@ -74,13 +77,17 @@ for (const width of WIDTHS) {
     ]);
   }
 
-  console.log(`\n### ${width}px viewport${LOCALE ? ` (locale=${LOCALE})` : ""}`);
+  console.log(`\n### ${width}px viewport · ${BROWSER}${LOCALE ? ` · locale=${LOCALE}` : ""}${TEXT_SCALE ? ` · root ${TEXT_SCALE}px` : ""}`);
 
   for (const path of PAGES) {
     checks += 1;
     const page = await context.newPage();
     try {
       const response = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 90_000 });
+      if (TEXT_SCALE) {
+        await page.addStyleTag({ content: `html { font-size: ${TEXT_SCALE}px !important; }` });
+        await page.waitForTimeout(300);
+      }
       await page.waitForTimeout(500);
 
       const report = await page.evaluate(() => {
@@ -140,7 +147,7 @@ for (const width of WIDTHS) {
       if (process.env.SCREENSHOT_DIR) {
         const { mkdir } = await import("node:fs/promises");
         await mkdir(process.env.SCREENSHOT_DIR, { recursive: true });
-        const name = `${width}${LOCALE ? `-${LOCALE}` : ""}-${path.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "home"}`;
+        const name = `${width}${LOCALE ? `-${LOCALE}` : ""}${BROWSER !== "chromium" ? `-${BROWSER}` : ""}${TEXT_SCALE ? `-t${TEXT_SCALE}` : ""}-${path.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "home"}`;
         await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${name}.png`, fullPage: false });
       }
     } catch (error) {
