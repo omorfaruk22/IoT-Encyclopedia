@@ -7,32 +7,87 @@ html {
 }
 
 /**
- * Mobile overflow rules.
+ * Layout containment.
  *
- * The previous fix only hid horizontal overflow on <body>, which turned "content
- * pokes out" into "content is cut off". These rules address the causes instead:
- *  - grid/flex items refuse to shrink below their content width by default, so one
- *    long spec value or model number stretched the whole column;
- *  - unbroken tokens (datasheet URLs, "±(50 ppm + 5 % of reading)", pin names)
- *    had no wrap opportunity;
- *  - tables and images wider than the viewport were clipped by their card.
+ * Measured with scripts/mobile-audit.mjs (Chromium, 320-390 px, English and Bangla):
+ * pages no longer scroll sideways, yet a single wide child can still be clipped at the
+ * edge. These rules remove the remaining ways a child escapes its box, so the layout
+ * does not depend on body overflow hiding the symptom.
  */
+html,
+body {
+  max-width: 100%;
+}
+
+/* clip does not create a scroll container, so the sticky header keeps working;
+   the hidden fallback is for browsers without overflow: clip. */
 body {
   overflow-x: hidden;
 }
 
-/* Wide media, code and tables must scroll inside their own box, never push the page. */
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+/* Media, code and tables may never be wider than their box. */
 img,
 svg,
 video,
 canvas,
+iframe,
 pre,
 table {
   max-width: 100%;
 }
 
+/* Form controls carry an intrinsic width (an <input> defaults to ~20 characters). */
+input,
+select,
+textarea,
+button,
+fieldset {
+  min-width: 0;
+  max-width: 100%;
+}
+
 pre {
   overflow-x: auto;
+}
+
+/* Flex and grid children default to min-width:auto, which means "never shrink below my
+   content". One long model number or datasheet URL then widens the whole column. This is
+   the single most common cause of horizontal overflow and it applies at every width, not
+   only on phones. */
+.grid > *,
+.flex > * {
+  min-width: 0;
+}
+
+.prose-iot,
+.prose-iot li,
+.prose-iot p {
+  overflow-wrap: anywhere;
+}
+
+/* Long unbroken tokens (URLs, "±(50 ppm + 5 % of reading)", part numbers) wrap. */
+h1,
+h2,
+h3,
+h4,
+p,
+li,
+dd,
+dt,
+td,
+th,
+a,
+span,
+code,
+summary {
+  overflow-wrap: anywhere;
 }
 
 /* Tables never exceed their container: cells wrap, and wrappers scroll if needed.
@@ -41,8 +96,28 @@ table {
   table-layout: auto;
 }
 
-.prose-iot {
-  overflow-wrap: anywhere;
+@media (max-width: 767px) {
+  /* Code wraps on a phone instead of scrolling sideways: the horizontal scroll box was
+     itself wider than the screen on some devices and pushed the page. */
+  pre,
+  pre code {
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  /* Tables inside a card get a little more room by trimming cell padding. */
+  table th,
+  table td {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  /* A sticky element wider than the viewport can make the page pan. */
+  aside,
+  nav {
+    max-width: 100%;
+  }
 }
 
 /* Bangla needs a font with proper conjunct shaping before the Latin stack. */

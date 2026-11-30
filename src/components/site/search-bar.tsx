@@ -41,10 +41,16 @@ export function SearchBar({
           placeholder={placeholder ?? t("catalogue.searchPlaceholder")}
           autoFocus={autoFocus}
           aria-label={t("search.aria")}
-          className={large ? "h-11 flex-1 bg-transparent text-sm outline-none" : "h-9 flex-1 bg-transparent text-[13px] outline-none"}
+          className={
+            large
+              ? "h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+              : "h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none"
+          }
         />
-        <Button type="submit" size={large ? "lg" : "md"} className="shrink-0 rounded-lg">
-          {t("common.search")}
+        <Button type="submit" size={large ? "lg" : "md"} className="shrink-0 rounded-lg" aria-label={t("common.search")}>
+          {/* On a phone the label would squeeze the field down to a few characters. */}
+          <span className="hidden sm:inline">{t("common.search")}</span>
+          <Search className="h-4 w-4 sm:hidden" aria-hidden />
         </Button>
       </form>
       {popular.length ? (

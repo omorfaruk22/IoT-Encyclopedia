@@ -7,13 +7,13 @@ on:
         description: Site to audit
         required: false
         default: https://iot-encyclopedia.vercel.app
-      width:
-        description: Viewport width in CSS pixels
+      widths:
+        description: Comma-separated viewport widths in CSS pixels
         required: false
-        default: "390"
+        default: "390,360,320"
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -27,23 +27,48 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Playwright (chromium only)
-        run: |
-          npm install --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
+      - name: Install Playwright
+        run: npm install --no-save playwright@1.49.1
+
+      - name: Install chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Install webkit (best effort)
+        continue-on-error: true
+        run: npx playwright install --with-deps webkit
 
       - name: Audit pages at phone width
         env:
           BASE_URL: ${{ inputs.base_url }}
-          VIEWPORT_WIDTH: ${{ inputs.width }}
+          VIEWPORT_WIDTHS: ${{ inputs.widths }}
           SCREENSHOT_DIR: screenshots
+          WEBKIT_READY: ${{ steps.webkit.outcome == 'success' && '1' || '' }}
         run: |
           set +e
           node scripts/mobile-audit.mjs > /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
+          LOCALE=bn node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          if [ -n "$WEBKIT_READY" ]; then
+            BROWSER=webkit VIEWPORT_WIDTHS=390,375 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+            echo "exit=$?" >> /tmp/report.txt
+            BROWSER=webkit LOCALE=bn VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+            echo "exit=$?" >> /tmp/report.txt
+          else
+            echo "webkit unavailable on the runner - skipped" >> /tmp/report.txt
+          fi
+          TEXT_SCALE=20 VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          VIEWPORT_WIDTHS=768 VIEWPORT_HEIGHT=1024 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          VIEWPORT_WIDTHS=844 VIEWPORT_HEIGHT=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          # full-page captures of the pages people actually use on a phone
+          PAGES=/sensors,/sensors/dht22,/prices,/tutorials/i2c-spi-uart-guide VIEWPORT_WIDTHS=390 FULL_PAGE=1 SCREENSHOT_DIR=screenshots node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
           cat /tmp/report.txt
           {
-            echo "Audit of ${BASE_URL:-https://iot-encyclopedia.vercel.app} at ${{ inputs.width }}px"
+            echo "Audit of ${BASE_URL:-https://iot-encyclopedia.vercel.app} at ${{ inputs.widths }}px"
             echo '```'
             cat /tmp/report.txt
             echo '```'
@@ -65,10 +90,28 @@ jobs:
             gh issue comment "$NUM" --body-file /tmp/comment.txt
           fi
 
-      - name: Upload screenshots
+      - name: Upload screenshots as an artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mobile-screenshots
           path: screenshots
           if-no-files-found: ignore
+
+      # Artifact download is not reachable from every environment, so the same shots are
+      # pushed to a throwaway branch where they can simply be fetched and looked at.
+      - name: Publish screenshots to the audit-shots branch
+        if: always()
+        run: |
+          if [ ! -d screenshots ] || [ -z "$(ls -A screenshots 2>/dev/null)" ]; then
+            echo "no screenshots to publish"; exit 0
+          fi
+          git config user.name "mobile-audit"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan audit-shots-tmp >/dev/null 2>&1
+          git reset >/dev/null 2>&1
+          mkdir -p shots && cp screenshots/*.png shots/
+          printf 'Screenshots from the mobile audit. Generated automatically, safe to delete.\n' > shots/README.md
+          git add -f shots >/dev/null
+          git commit -q -m "audit screenshots $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push -f origin HEAD:audit-shots

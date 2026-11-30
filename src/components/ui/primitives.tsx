@@ -251,7 +251,7 @@ export function Alert({
   return (
     <div className={cn("flex gap-3 rounded-xl border px-4 py-3 text-sm", styles, className)} role={tone === "danger" ? "alert" : undefined}>
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-      <div>
+      <div className="min-w-0 flex-1">
         {title ? <p className="font-semibold">{title}</p> : null}
         {children ? <div className={cn(title && "mt-1", "ink-muted text-[13px] leading-relaxed")}>{children}</div> : null}
       </div>

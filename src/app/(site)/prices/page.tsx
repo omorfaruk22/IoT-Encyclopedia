@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowUpDown, Coins } from "lucide-react";
+import { ArrowUpDown, Coins } from "lucide-react";
 import { Alert, Badge, Card } from "@/components/ui/primitives";
 import { CurrencyToggle, PriceLine } from "@/components/site/currency";
 import { listSensors } from "@/lib/data/sensors";
@@ -43,12 +43,9 @@ export default async function PricesPage({
       </header>
 
       <Alert tone="warning" title="Every listed price is an estimate" className="mt-6">
-        <span className="flex items-start gap-2">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          Figures are aggregated from public listings and local retailers on {formatDate(PRICE_DATE)}. They are marked{" "}
-          <strong>estimated</strong> unless a seller listing was confirmed on the same day. Always confirm with the seller
-          before ordering.
-        </span>
+        Figures are aggregated from public listings and local retailers on {formatDate(PRICE_DATE)}. They are marked{" "}
+        <strong>estimated</strong> unless a seller listing was confirmed on the same day. Always confirm with the seller
+        before ordering.
       </Alert>
 
       <div className="mt-4 flex items-center justify-between">
@@ -73,7 +70,38 @@ export default async function PricesPage({
         </div>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] scrollbar-thin">
+      {/* Phone: a 760px table cut off at the screen edge is not usable, so the same rows
+          render as cards. From sm up the table is wide enough to read. */}
+      <ul className="mt-3 space-y-2 sm:hidden">
+        {priced.map((sensor) => (
+          <li key={sensor.slug} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+            <div className="flex items-start justify-between gap-2">
+              <Link href={`/sensors/${sensor.slug}`} className="text-[13px] font-semibold hover:text-brand-600">
+                {sensor.name}
+              </Link>
+              <Badge tone={sensor.pricing.bdt.verification === "verified" ? "success" : "warning"}>
+                {sensor.pricing.bdt.verification}
+              </Badge>
+            </div>
+            <p className="mt-0.5 text-[11px] ink-muted">
+              {sensor.model} · {sensor.categorySlug}
+            </p>
+            <div className="mt-2 flex items-baseline gap-3">
+              <p className="text-[15px] font-bold text-emerald-700 dark:text-emerald-400">
+                {sensor.pricing.bdt.avg != null ? formatMoney(sensor.pricing.bdt.avg, "BDT") : "—"}
+              </p>
+              <p className="text-[12px] ink-muted">
+                {sensor.pricing.usd.avg != null ? formatMoney(sensor.pricing.usd.avg, "USD") : "—"}
+              </p>
+            </div>
+            <p className="mt-1 text-[10.5px] ink-muted">
+              {sensor.pricing.bdt.source} · {formatDate(sensor.pricing.bdt.updatedAt)}
+            </p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-3 hidden overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] scrollbar-thin sm:block">
         <table className="w-full min-w-[760px] text-left text-[12.5px]">
           <thead className="bg-[var(--surface-muted)] text-[10px] uppercase tracking-wide ink-muted">
             <tr>

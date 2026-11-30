@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { Alert, Button, Field, Input, Textarea } from "@/components/ui/primitives";
 
 const TOPICS = ["Correction", "Missing component", "Price update", "Partnership", "Other"];
@@ -37,11 +37,8 @@ export function ContactForm() {
   if (status === "sent") {
     return (
       <Alert tone="success" title="Message received">
-        <span className="flex items-start gap-2">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          Thanks — your message is queued for the editors. If it contains a correction, please include the source URL
-          next time so we can verify faster.
-        </span>
+        Thanks — your message is queued for the editors. If it contains a correction, please include the source URL next
+        time so we can verify faster.
       </Alert>
     );
   }
