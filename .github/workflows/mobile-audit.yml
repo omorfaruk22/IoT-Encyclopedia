@@ -59,6 +59,13 @@ jobs:
           fi
           TEXT_SCALE=20 VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
+          VIEWPORT_WIDTHS=768 VIEWPORT_HEIGHT=1024 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          VIEWPORT_WIDTHS=844 VIEWPORT_HEIGHT=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          # full-page captures of the pages people actually use on a phone
+          PAGES=/sensors,/sensors/dht22,/prices,/tutorials/i2c-spi-uart-guide VIEWPORT_WIDTHS=390 FULL_PAGE=1 SCREENSHOT_DIR=screenshots node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
           cat /tmp/report.txt
           {
             echo "Audit of ${BASE_URL:-https://iot-encyclopedia.vercel.app} at ${{ inputs.widths }}px"

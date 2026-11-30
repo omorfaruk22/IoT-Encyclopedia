@@ -23,6 +23,7 @@ const HEIGHT = Number(process.env.VIEWPORT_HEIGHT ?? 844);
 const LOCALE = process.env.LOCALE ?? ""; // "bn" renders the Bangla interface
 const BROWSER = process.env.BROWSER ?? "chromium"; // "webkit" emulates iPhone Safari
 const TEXT_SCALE = Number(process.env.TEXT_SCALE ?? 0); // e.g. 20 → 20px root font (125%)
+const FULL_PAGE = process.env.FULL_PAGE === "1"; // capture the whole document in screenshots
 
 const DEFAULT_PAGES = [
   "/",
@@ -148,7 +149,7 @@ for (const width of WIDTHS) {
         const { mkdir } = await import("node:fs/promises");
         await mkdir(process.env.SCREENSHOT_DIR, { recursive: true });
         const name = `${width}${LOCALE ? `-${LOCALE}` : ""}${BROWSER !== "chromium" ? `-${BROWSER}` : ""}${TEXT_SCALE ? `-t${TEXT_SCALE}` : ""}-${path.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "home"}`;
-        await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${name}.png`, fullPage: false });
+        await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${name}.png`, fullPage: FULL_PAGE });
       }
     } catch (error) {
       failures += 1;
