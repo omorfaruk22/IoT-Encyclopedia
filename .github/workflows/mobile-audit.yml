@@ -10,7 +10,7 @@ on:
       widths:
         description: Comma-separated viewport widths in CSS pixels
         required: false
-        default: "390,360"
+        default: "390,360,320"
 
 permissions:
   contents: write
@@ -40,6 +40,8 @@ jobs:
         run: |
           set +e
           node scripts/mobile-audit.mjs > /tmp/report.txt 2>&1
+          echo "exit=$?" >> /tmp/report.txt
+          LOCALE=bn node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
           cat /tmp/report.txt
           {

@@ -20,6 +20,7 @@ const WIDTHS = (process.env.VIEWPORT_WIDTHS ?? process.env.VIEWPORT_WIDTH ?? "39
   .map((value) => Number(value.trim()))
   .filter((value) => Number.isFinite(value) && value > 0);
 const HEIGHT = Number(process.env.VIEWPORT_HEIGHT ?? 844);
+const LOCALE = process.env.LOCALE ?? ""; // "bn" renders the Bangla interface
 
 const DEFAULT_PAGES = [
   "/",
@@ -67,8 +68,13 @@ for (const width of WIDTHS) {
     userAgent:
       "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
   });
+  if (LOCALE) {
+    await context.addCookies([
+      { name: "locale", value: LOCALE, url: BASE },
+    ]);
+  }
 
-  console.log(`\n### ${width}px viewport`);
+  console.log(`\n### ${width}px viewport${LOCALE ? ` (locale=${LOCALE})` : ""}`);
 
   for (const path of PAGES) {
     checks += 1;
@@ -134,7 +140,7 @@ for (const width of WIDTHS) {
       if (process.env.SCREENSHOT_DIR) {
         const { mkdir } = await import("node:fs/promises");
         await mkdir(process.env.SCREENSHOT_DIR, { recursive: true });
-        const name = `${width}-${path.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "home"}`;
+        const name = `${width}${LOCALE ? `-${LOCALE}` : ""}-${path.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "home"}`;
         await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/${name}.png`, fullPage: false });
       }
     } catch (error) {
