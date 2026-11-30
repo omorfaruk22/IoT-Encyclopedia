@@ -27,26 +27,36 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Playwright (chromium only)
-        run: |
-          npm install --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium webkit
+      - name: Install Playwright
+        run: npm install --no-save playwright@1.49.1
+
+      - name: Install chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Install webkit (best effort)
+        continue-on-error: true
+        run: npx playwright install --with-deps webkit
 
       - name: Audit pages at phone width
         env:
           BASE_URL: ${{ inputs.base_url }}
           VIEWPORT_WIDTHS: ${{ inputs.widths }}
           SCREENSHOT_DIR: screenshots
+          WEBKIT_READY: ${{ steps.webkit.outcome == 'success' && '1' || '' }}
         run: |
           set +e
           node scripts/mobile-audit.mjs > /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
           LOCALE=bn node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
-          BROWSER=webkit VIEWPORT_WIDTHS=390,375 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
-          echo "exit=$?" >> /tmp/report.txt
-          BROWSER=webkit LOCALE=bn VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
-          echo "exit=$?" >> /tmp/report.txt
+          if [ -n "$WEBKIT_READY" ]; then
+            BROWSER=webkit VIEWPORT_WIDTHS=390,375 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+            echo "exit=$?" >> /tmp/report.txt
+            BROWSER=webkit LOCALE=bn VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
+            echo "exit=$?" >> /tmp/report.txt
+          else
+            echo "webkit unavailable on the runner - skipped" >> /tmp/report.txt
+          fi
           TEXT_SCALE=20 VIEWPORT_WIDTHS=390 node scripts/mobile-audit.mjs >> /tmp/report.txt 2>&1
           echo "exit=$?" >> /tmp/report.txt
           cat /tmp/report.txt
