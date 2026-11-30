@@ -7,13 +7,13 @@ on:
         description: Site to audit
         required: false
         default: https://iot-encyclopedia.vercel.app
-      width:
-        description: Viewport width in CSS pixels
+      widths:
+        description: Comma-separated viewport widths in CSS pixels
         required: false
-        default: "390"
+        default: "390,360"
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -35,7 +35,7 @@ jobs:
       - name: Audit pages at phone width
         env:
           BASE_URL: ${{ inputs.base_url }}
-          VIEWPORT_WIDTH: ${{ inputs.width }}
+          VIEWPORT_WIDTHS: ${{ inputs.widths }}
           SCREENSHOT_DIR: screenshots
         run: |
           set +e
@@ -43,7 +43,7 @@ jobs:
           echo "exit=$?" >> /tmp/report.txt
           cat /tmp/report.txt
           {
-            echo "Audit of ${BASE_URL:-https://iot-encyclopedia.vercel.app} at ${{ inputs.width }}px"
+            echo "Audit of ${BASE_URL:-https://iot-encyclopedia.vercel.app} at ${{ inputs.widths }}px"
             echo '```'
             cat /tmp/report.txt
             echo '```'
@@ -65,10 +65,28 @@ jobs:
             gh issue comment "$NUM" --body-file /tmp/comment.txt
           fi
 
-      - name: Upload screenshots
+      - name: Upload screenshots as an artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mobile-screenshots
           path: screenshots
           if-no-files-found: ignore
+
+      # Artifact download is not reachable from every environment, so the same shots are
+      # pushed to a throwaway branch where they can simply be fetched and looked at.
+      - name: Publish screenshots to the audit-shots branch
+        if: always()
+        run: |
+          if [ ! -d screenshots ] || [ -z "$(ls -A screenshots 2>/dev/null)" ]; then
+            echo "no screenshots to publish"; exit 0
+          fi
+          git config user.name "mobile-audit"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan audit-shots-tmp >/dev/null 2>&1
+          git reset >/dev/null 2>&1
+          mkdir -p shots && cp screenshots/*.png shots/
+          printf 'Screenshots from the mobile audit. Generated automatically, safe to delete.\n' > shots/README.md
+          git add -f shots >/dev/null
+          git commit -q -m "audit screenshots $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push -f origin HEAD:audit-shots
