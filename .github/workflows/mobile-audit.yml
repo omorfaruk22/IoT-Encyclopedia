@@ -1,0 +1,47 @@
+name: Mobile audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site to audit
+        required: false
+        default: https://iot-encyclopedia.vercel.app
+      width:
+        description: Viewport width in CSS pixels
+        required: false
+        default: "390"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright (chromium only)
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Audit pages at phone width
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          VIEWPORT_WIDTH: ${{ inputs.width }}
+          SCREENSHOT_DIR: screenshots
+        run: node scripts/mobile-audit.mjs
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-screenshots
+          path: screenshots
+          if-no-files-found: ignore
