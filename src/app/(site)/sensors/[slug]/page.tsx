@@ -449,9 +449,9 @@ export default async function SensorDetailPage({ params }: PageProps) {
               <div className="space-y-4">
                 {sensor.codeExamples.map((example) => (
                   <div key={`${example.board}-${example.language}`}>
-                    <div className="mb-1.5 flex items-center gap-2">
+                    <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Badge tone="brand">{example.board}</Badge>
-                      <span className="text-[11px] ink-muted">{example.notes}</span>
+                      <span className="min-w-0 text-[11px] ink-muted">{example.notes}</span>
                     </div>
                     <CodeBlock code={example.code} language={example.language} title={example.board} />
                   </div>

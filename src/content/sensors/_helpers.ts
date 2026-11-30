@@ -121,7 +121,8 @@ export function estPrice(
     return {
       min,
       max,
-      avg: Math.round((min + max) / 2),
+      // Whole taka for BDT; two decimals for USD, otherwise cheap parts render as "$0.00".
+      avg: currency === "USD" ? Math.round(((min + max) / 2) * 100) / 100 : Math.round((min + max) / 2),
       currency,
       updatedAt: PRICE_DATE,
       source,
