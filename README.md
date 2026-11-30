@@ -106,11 +106,12 @@ manufacturers, editorial). Two paths move them into MongoDB:
 `db:sync-content` inserts missing slugs, then refreshes **editorial content** on records that
 already exist — but only where it is safe:
 
-- a record carrying a `seedFingerprint` is refreshed only while its content still matches that
-  fingerprint, i.e. nobody edited it in the admin console;
-- a record without one (seeded before fingerprints existed) only receives fields that are empty
-  today, so no existing value is replaced;
-- prices, images, status, verification and popularity are never touched by a refresh.
+- a record an editor saved in the admin console carries `editedInAdmin: true` and is never
+  refreshed again;
+- otherwise the seeded editorial fields are rewritten from the repository;
+- a **price block is refreshed only while both currencies are still `estimated`** — the moment one
+  is verified, the record owns its pricing;
+- status, verification, popularity, images and view counts are never touched by a refresh.
 
 Pass `--insert-only` to skip the refresh. That is how a content improvement (new code examples,
 a corrected specification) reaches a database that is already populated. The build sandbox has no network route to Atlas, so

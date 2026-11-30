@@ -265,9 +265,11 @@ export async function updateSensor(id: string, input: Partial<SensorInput>, acto
   const { payload, now } = normalize(merged, existing);
   const slug =
     payload.slug && payload.slug !== existing.slug ? await uniqueSlug(payload.slug as string, id) : existing.slug;
-  const next: Partial<Sensor> = {
+  const next: Partial<Sensor> & { editedInAdmin?: boolean } = {
     ...(payload as Partial<Sensor>),
     slug,
+    // Marks the record as editor-owned, so a repository content refresh stops touching it.
+    editedInAdmin: true,
     updatedAt: now,
     updatedBy: actor,
   };

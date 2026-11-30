@@ -153,21 +153,26 @@ function editorialFingerprint(record: Record<string, unknown>): string {
   return createHash("sha1").update(JSON.stringify(subset)).digest("hex");
 }
 
-function isEmptyValue(value: unknown): boolean {
-  if (value === undefined || value === null || value === "") return true;
-  if (Array.isArray(value)) return value.length === 0;
-  if (typeof value === "object") return Object.keys(value as Record<string, unknown>).length === 0;
-  return false;
+/**
+ * A price block may be refreshed only while it is still an unverified estimate. The moment an
+ * editor records a verified seller price the record owns its pricing and this returns false.
+ */
+function pricingIsSeeded(pricing: unknown): boolean {
+  if (!pricing || typeof pricing !== "object") return false;
+  const value = pricing as { bdt?: { verification?: string }; usd?: { verification?: string } };
+  return value.bdt?.verification === "estimated" && value.usd?.verification === "estimated";
 }
 
 /**
  * Refreshes editorial content of seeded sensor records from the repository.
  *
- * Two cases are handled, and both are conservative:
- *  1. A record carrying `seedFingerprint` is refreshed only when its current content still
- *     matches that fingerprint — i.e. nobody edited it in the admin console since it was seeded.
- *  2. A record without a fingerprint (seeded before this existed) only receives fields that are
- *     empty today, so no existing value is ever replaced.
+ * The rules are deliberately simple and testable:
+ *  1. A record an editor saved in the admin console carries `editedInAdmin: true` and is never
+ *     touched again.
+ *  2. Otherwise the seeded editorial fields are rewritten, and the seed's `seedFingerprint` is
+ *     stored, so the next run is a no-op until the repository copy changes.
+ *  3. A price block is only rewritten while both currencies are still `estimated`. Once either
+ *     one is verified, the record owns its pricing.
  */
 export async function refreshSeedContent(): Promise<{
   updated: number;
@@ -188,41 +193,31 @@ export async function refreshSeedContent(): Promise<{
 
   for (const seed of SENSOR_SEEDS) {
     const doc = bySlug.get(seed.slug);
-    if (!doc) continue;
+    if (!doc) continue; // a missing record is the insert pass's job
 
-    const seedRecord = seed as unknown as Record<string, unknown>;
-    const nextFingerprint = editorialFingerprint(seedRecord);
-    const storedFingerprint = typeof doc.seedFingerprint === "string" ? doc.seedFingerprint : null;
-
-    if (storedFingerprint) {
-      if (editorialFingerprint(doc) !== storedFingerprint) {
-        skippedEdited += 1;
-        continue;
-      }
-      if (storedFingerprint === nextFingerprint) {
-        upToDate += 1;
-        continue;
-      }
-      const patch: Record<string, unknown> = { updatedAt: nowIso(), seedFingerprint: nextFingerprint };
-      for (const field of SENSOR_EDITORIAL_FIELDS) patch[field] = seedRecord[field];
-      await col.updateOne({ slug: seed.slug } as never, patch as never);
-      updated += 1;
+    // An editor saved this one in the admin console: it owns its content now.
+    if (doc.editedInAdmin === true) {
+      skippedEdited += 1;
       continue;
     }
 
-    const patch: Record<string, unknown> = {};
-    for (const field of SENSOR_EDITORIAL_FIELDS) {
-      const seededValue = seedRecord[field];
-      if (!isEmptyValue(seededValue) && isEmptyValue(doc[field])) patch[field] = seededValue;
-    }
-    if (Object.keys(patch).length === 0) {
+    const seedRecord = seed as unknown as Record<string, unknown>;
+    const seedFingerprint = editorialFingerprint(seedRecord);
+    const storedFingerprint = typeof doc.seedFingerprint === "string" ? doc.seedFingerprint : null;
+
+    if (storedFingerprint === seedFingerprint) {
       upToDate += 1;
       continue;
     }
-    patch.updatedAt = nowIso();
-    patch.seedFingerprint = nextFingerprint;
+
+    const patch: Record<string, unknown> = { updatedAt: nowIso(), seedFingerprint };
+    for (const field of SENSOR_EDITORIAL_FIELDS) patch[field] = seedRecord[field];
+    // Estimated price baselines follow the repository; a verified price does not.
+    if (pricingIsSeeded(doc.pricing)) patch.pricing = seedRecord.pricing;
+
     await col.updateOne({ slug: seed.slug } as never, patch as never);
-    filled += 1;
+    if (storedFingerprint) updated += 1;
+    else filled += 1;
   }
 
   return { updated, filled, upToDate, skippedEdited };
