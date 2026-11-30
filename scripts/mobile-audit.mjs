@@ -101,7 +101,7 @@ for (const path of PAGES) {
     }
   } catch (error) {
     failing += 1;
-    console.log(`ERR  ${path} ${(error as Error).message}`);
+    console.log(`ERR  ${path} ${error instanceof Error ? error.message : String(error)}`);
   } finally {
     await page.close();
   }
